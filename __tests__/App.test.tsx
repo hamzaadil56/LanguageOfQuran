@@ -112,7 +112,10 @@ test('completes onboarding and lands on the first mission roadmap', async () => 
 
   expect(tree.root.findByProps({ testID: 'dua-screen' })).toBeTruthy();
 
-  press(tree, 'start-first-session-button');
+  press(tree, 'dua-continue-button');
+  expect(tree.root.findByProps({ testID: 'journey-roadmap-screen' })).toBeTruthy();
+
+  press(tree, 'roadmap-start-button');
 
   expect(tree.root.findByProps({ testID: 'open-station-huruf' })).toBeTruthy();
   expect(tree.root.findByProps({ children: 'آپ کا سفر' })).toBeTruthy();

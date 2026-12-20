@@ -94,11 +94,14 @@ test('finishes questions and stores the daily plan', () => {
 
   const atDua = advance(withPlan, [{ type: 'CONTINUE' }]);
   expect(atDua.step).toBe('dua');
+
+  const atRoadmap = advance(atDua, [{ type: 'CONTINUE' }]);
+  expect(atRoadmap.step).toBe('roadmap');
 });
 
 test('reports progress across the onboarding steps', () => {
   const state = createInitialOnboardingState();
-  expect(onboardingProgress(state)).toEqual({ index: 0, total: 9 });
+  expect(onboardingProgress(state)).toEqual({ index: 0, total: 10 });
 
   const atPlan = advance(state, [
     { type: 'SPLASH_DONE' },
@@ -116,5 +119,5 @@ test('reports progress across the onboarding steps', () => {
     { type: 'SET_ANSWER', value: 'understand_quran' },
     { type: 'CONTINUE' },
   ]);
-  expect(onboardingProgress(atPlan)).toEqual({ index: 7, total: 9 });
+  expect(onboardingProgress(atPlan)).toEqual({ index: 7, total: 10 });
 });

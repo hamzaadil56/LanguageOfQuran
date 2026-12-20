@@ -6,7 +6,8 @@ export type OnboardingStep =
   | 'ustad'
   | 'questions'
   | 'plan'
-  | 'dua';
+  | 'dua'
+  | 'roadmap';
 
 export interface ChoiceOption {
   value: string;
@@ -43,6 +44,93 @@ export interface OnboardingState {
 }
 
 export const DAILY_MINUTE_OPTIONS = [5, 10, 15, 20, 30];
+
+export interface JourneyStage {
+  id: string;
+  title: string;
+  body: string;
+  tag: string;
+}
+
+export const JOURNEY_STAGES: JourneyStage[] = [
+  {
+    id: 'huruf',
+    title: 'حروفِ ہجاء',
+    body: '۲۸ حروف کی پہچان اور درست تلفظ',
+    tag: 'پہلا قدم',
+  },
+  {
+    id: 'harakat',
+    title: 'حرکات',
+    body: 'زبر، زیر اور پیش کے ساتھ پڑھنا',
+    tag: 'دوسرا قدم',
+  },
+  {
+    id: 'words',
+    title: 'الفاظ و معانی',
+    body: 'عام قرآنی الفاظ اور ان کے معانی',
+    tag: 'تیسرا قدم',
+  },
+  {
+    id: 'sentences',
+    title: 'جملے اور قواعد',
+    body: 'بنیادی گرامر کے ساتھ جملے بنانا',
+    tag: 'چوتھا قدم',
+  },
+  {
+    id: 'quran',
+    title: 'قرآن کو سمجھنا',
+    body: 'قرآن پڑھ کر اس کا مفہوم سمجھنا',
+    tag: 'منزل',
+  },
+];
+
+export interface EffortTier {
+  id: string;
+  label: string;
+  title: string;
+  body: string;
+  minMinutes: number;
+  maxMinutes: number;
+}
+
+export const EFFORT_TIERS: EffortTier[] = [
+  {
+    id: 'gentle',
+    label: '۵ منٹ',
+    title: 'آہستہ اور پائیدار',
+    body: 'روزانہ تھوڑا وقت — چند ہفتوں میں حروف اور حرکات کی بنیاد',
+    minMinutes: 1,
+    maxMinutes: 9,
+  },
+  {
+    id: 'steady',
+    label: '۱۰–۱۵ منٹ',
+    title: 'متوازن رفتار',
+    body: 'چند ماہ میں عام قرآنی الفاظ اور جملے سمجھنا',
+    minMinutes: 10,
+    maxMinutes: 19,
+  },
+  {
+    id: 'fast',
+    label: '۲۰+ منٹ',
+    title: 'تیز رفتار',
+    body: 'چند ماہ میں قرآن کو سمجھ کر پڑھنے کی صلاحیت',
+    minMinutes: 20,
+    maxMinutes: 120,
+  },
+];
+
+export function getEffortTier(minutes: number | null): EffortTier | null {
+  if (minutes == null) {
+    return null;
+  }
+  return (
+    EFFORT_TIERS.find(
+      tier => minutes >= tier.minMinutes && minutes <= tier.maxMinutes,
+    ) ?? null
+  );
+}
 
 export const ONBOARDING_QUESTIONS: OnboardingQuestion[] = [
   {
@@ -229,6 +317,10 @@ export function onboardingReducer(
         return { ...state, step: 'dua' };
       }
 
+      if (state.step === 'dua') {
+        return { ...state, step: 'roadmap' };
+      }
+
       return state;
     }
 
@@ -248,6 +340,9 @@ export function onboardingReducer(
           step: 'questions',
           questionIndex: ONBOARDING_QUESTIONS.length - 1,
         };
+      }
+      if (state.step === 'roadmap') {
+        return { ...state, step: 'dua' };
       }
       return state;
     }
@@ -285,7 +380,7 @@ export function onboardingProgress(state: OnboardingState): {
   index: number;
   total: number;
 } {
-  const total = 9;
+  const total = 10;
   let index = 0;
   if (state.step === 'language') {
     index = 0;
@@ -297,6 +392,8 @@ export function onboardingProgress(state: OnboardingState): {
     index = 7;
   } else if (state.step === 'dua') {
     index = 8;
+  } else if (state.step === 'roadmap') {
+    index = 9;
   }
   return { index, total };
 }

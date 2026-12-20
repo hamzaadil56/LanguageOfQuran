@@ -22,8 +22,11 @@ import {
 } from '../design/tokens';
 import {
   DAILY_MINUTE_OPTIONS,
+  EFFORT_TIERS,
+  JOURNEY_STAGES,
   ONBOARDING_QUESTIONS,
   createInitialOnboardingState,
+  getEffortTier,
   getCurrentQuestion,
   isCurrentQuestionAnswered,
   isLanguageSelected,
@@ -36,9 +39,8 @@ import {
 
 const urduDigits = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
 
-// PLACEHOLDER: swap these two strings when the final dua text is provided.
-const DUA_ARABIC = 'رَبِّ زِدْنِي عِلْمًا';
-const DUA_TRANSLATION = 'اے میرے رب! میرے علم میں اضافہ فرما';
+const DUA_WORDS = ['رَبِّ', 'يَسِّرْ', 'وَلَا', 'تُعَسِّرْ'];
+const DUA_TRANSLATION = 'اے میرے رب! میرے لیے آسان فرما اور مشکل نہ بنا';
 
 function toUrduDigits(value: number | string): string {
   return String(value).replace(/\d/g, digit => urduDigits[Number(digit)]);
@@ -551,23 +553,34 @@ function PlanScreen({
 }
 
 function DuaScreen({
-  onComplete,
+  onContinue,
 }: {
-  onComplete: () => void;
+  onContinue: () => void;
 }) {
   const intro = useRef(new Animated.Value(0)).current;
+  const reveal = useRef(new Animated.Value(0)).current;
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
-    const animation = Animated.timing(intro, {
-      toValue: 1,
-      duration: 900,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    });
+    const animation = Animated.sequence([
+      Animated.timing(intro, {
+        toValue: 1,
+        duration: 550,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(reveal, {
+        toValue: 1,
+        duration: 1500,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]);
     animation.start();
     return () => animation.stop();
-  }, [intro]);
+  }, [intro, reveal]);
+
+  const wordCount = DUA_WORDS.length;
 
   return (
     <View style={styles.duaScreen} testID="dua-screen">
@@ -598,24 +611,204 @@ function DuaScreen({
       >
         <Text style={styles.duaEyebrow}>آپ کے سفر کی شروعات سے پہلے</Text>
         <View style={styles.duaCard}>
-          <View style={styles.duaOrnamentLine} />
-          <Text style={styles.duaArabic}>{DUA_ARABIC}</Text>
-          <Text style={styles.duaTranslation}>{DUA_TRANSLATION}</Text>
-          <Text style={styles.duaAmen}>آمین</Text>
+          <Animated.View
+            style={[
+              styles.duaOrnamentLine,
+              { transform: [{ scaleX: reveal }] },
+            ]}
+          />
+          <View style={styles.duaWordRow}>
+            {DUA_WORDS.map((word, index) => {
+              const start = index / wordCount;
+              const end = start + 0.28;
+              return (
+                <Animated.Text
+                  key={word}
+                  style={[
+                    styles.duaWord,
+                    {
+                      opacity: reveal.interpolate({
+                        inputRange: [start, end],
+                        outputRange: [0, 1],
+                        extrapolate: 'clamp',
+                      }),
+                      transform: [
+                        {
+                          translateY: reveal.interpolate({
+                            inputRange: [start, end],
+                            outputRange: [10, 0],
+                            extrapolate: 'clamp',
+                          }),
+                        },
+                      ],
+                    },
+                  ]}
+                >
+                  {word}
+                </Animated.Text>
+              );
+            })}
+          </View>
+          <Animated.Text
+            style={[
+              styles.duaTranslation,
+              {
+                opacity: reveal.interpolate({
+                  inputRange: [0.62, 1],
+                  outputRange: [0, 1],
+                  extrapolate: 'clamp',
+                }),
+              },
+            ]}
+          >
+            {DUA_TRANSLATION}
+          </Animated.Text>
+          <Animated.Text
+            style={[
+              styles.duaAmen,
+              {
+                opacity: reveal.interpolate({
+                  inputRange: [0.78, 1],
+                  outputRange: [0, 1],
+                  extrapolate: 'clamp',
+                }),
+              },
+            ]}
+          >
+            آمین
+          </Animated.Text>
         </View>
-        <Text style={styles.duaNote}>
-          استاد آپ کے ساتھ ہیں — چلیں پہلا سبق شروع کریں
-        </Text>
+        <Text style={styles.duaNote}>استاد آپ کے ساتھ ہیں — چلیں آپ کا سفر دیکھیں</Text>
       </Animated.View>
       <View
         style={[styles.duaFooter, { paddingBottom: Math.max(insets.bottom, 20) }]}
       >
         <PrimaryButton
-          testID="start-first-session-button"
-          label="پہلا سبق شروع کریں"
-          onPress={onComplete}
+          testID="dua-continue-button"
+          label="آگے بڑھیں"
+          onPress={onContinue}
         />
       </View>
+    </View>
+  );
+}
+
+function RoadmapScreen({
+  state,
+  onBack,
+  onComplete,
+}: {
+  state: OnboardingState;
+  onBack: () => void;
+  onComplete: () => void;
+}) {
+  const progress = onboardingProgress(state);
+  const tier = getEffortTier(state.profile.dailyMinutes);
+
+  return (
+    <View style={styles.screen} testID="journey-roadmap-screen">
+      <OnboardingHeader
+        title="آپ کا سیکھنے کا سفر"
+        stepLabel={`قدم ${toUrduDigits(progress.index + 1)} از ${toUrduDigits(
+          progress.total,
+        )}`}
+        progress={progress.index / (progress.total - 1)}
+        onBack={onBack}
+      />
+      <ScrollView
+        contentContainerStyle={styles.roadmapScroll}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={styles.roadmapIntro}>
+          یہ وہ راستہ ہے جو آپ کو قرآن کی زبان سمجھنے تک لے جائے گا۔
+        </Text>
+
+        <View style={styles.journeyTimeline}>
+          {JOURNEY_STAGES.map((stage, index) => (
+            <View key={stage.id} style={styles.journeyRow}>
+              <View style={styles.journeyNodeCol}>
+                <View
+                  style={[
+                    styles.journeyNode,
+                    index === 0 && styles.journeyNodeActive,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.journeyNodeText,
+                      index === 0 && styles.journeyNodeActiveText,
+                    ]}
+                  >
+                    {toUrduDigits(index + 1)}
+                  </Text>
+                </View>
+                {index < JOURNEY_STAGES.length - 1 && (
+                  <View style={styles.journeyConnector} />
+                )}
+              </View>
+              <View style={styles.journeyCard}>
+                <Text style={styles.journeyStageTitle}>{stage.title}</Text>
+                <Text style={styles.journeyStageBody}>{stage.body}</Text>
+                <Text style={styles.journeyStageTag}>{stage.tag}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+        <Text style={styles.effortHeading}>آپ کا روزانہ کا عزم</Text>
+        <View style={styles.effortList}>
+          {EFFORT_TIERS.map(item => {
+            const active = tier?.id === item.id;
+            return (
+              <View
+                key={item.id}
+                style={[styles.effortRow, active && styles.effortRowActive]}
+              >
+                <View
+                  style={[styles.effortDot, active && styles.effortDotActive]}
+                />
+                <View style={styles.effortCopy}>
+                  <View style={styles.effortTitleRow}>
+                    <Text style={styles.effortTitle}>
+                      {item.title}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.effortLabel,
+                        active && styles.effortLabelActive,
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </View>
+                  <Text style={styles.effortBody}>{item.body}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
+
+        {state.profile.dailyMinutes != null && (
+          <View style={styles.roadmapEncouragement}>
+            <Text style={styles.roadmapEncouragementTitle}>
+              {state.profile.name.trim() || 'دوست'}، آپ نے روزانہ{' '}
+              {toUrduDigits(state.profile.dailyMinutes)} منٹ کا عزم کیا ہے
+            </Text>
+            <Text style={styles.roadmapEncouragementBody}>
+              مستقل مزاجی ہی وہ راز ہے جو تھوڑے وقت کو بھی بڑی منزل بنا دیتا
+              ہے۔
+            </Text>
+          </View>
+        )}
+      </ScrollView>
+      <ScreenFooter>
+        <PrimaryButton
+          testID="roadmap-start-button"
+          label="سفر شروع کریں"
+          onPress={onComplete}
+        />
+      </ScreenFooter>
     </View>
   );
 }
@@ -664,7 +857,17 @@ export function OnboardingFlow({
   } else if (state.step === 'plan') {
     content = <PlanScreen state={state} dispatch={dispatch} />;
   } else if (state.step === 'dua') {
-    content = <DuaScreen onComplete={() => onComplete(state.profile)} />;
+    content = (
+      <DuaScreen onContinue={() => dispatch({ type: 'CONTINUE' })} />
+    );
+  } else if (state.step === 'roadmap') {
+    content = (
+      <RoadmapScreen
+        state={state}
+        onBack={() => dispatch({ type: 'BACK' })}
+        onComplete={() => onComplete(state.profile)}
+      />
+    );
   }
 
   return (
@@ -1255,7 +1458,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     marginBottom: spacing[5],
   },
-  duaArabic: {
+  duaWordRow: {
+    flexDirection: 'row-reverse',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing[3],
+  },
+  duaWord: {
     ...fontStyles.arabic.bold,
     color: colors.primary,
     fontSize: fontSize[36],
@@ -1292,5 +1502,193 @@ const styles = StyleSheet.create({
   },
   duaFooter: {
     paddingHorizontal: 0,
+  },
+  roadmapScroll: {
+    paddingHorizontal: spacing[4],
+    paddingTop: spacing[5],
+    paddingBottom: spacing[6],
+  },
+  roadmapIntro: {
+    ...fontStyles.arabic.regular,
+    color: colors.neutral700,
+    fontSize: fontSize[15],
+    lineHeight: arabicLineHeight(fontSize[15]),
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginBottom: spacing[5],
+  },
+  journeyTimeline: {
+    marginBottom: spacing[6],
+  },
+  journeyRow: {
+    flexDirection: 'row-reverse',
+    alignItems: 'stretch',
+  },
+  journeyNodeCol: {
+    width: 48,
+    alignItems: 'center',
+  },
+  journeyNode: {
+    width: 36,
+    height: 36,
+    borderRadius: radii.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.neutralSurface,
+    borderWidth: 2,
+    borderColor: colors.border,
+  },
+  journeyNodeActive: {
+    backgroundColor: colors.primary,
+    borderColor: colors.primary,
+  },
+  journeyNodeText: {
+    ...fontStyles.arabicLabel.bold,
+    color: colors.mutedForeground,
+    fontSize: fontSize[14],
+    lineHeight: bodyLineHeight(fontSize[14]),
+    writingDirection: 'rtl',
+  },
+  journeyNodeActiveText: {
+    color: colors.onPrimary,
+  },
+  journeyConnector: {
+    flex: 1,
+    width: 4,
+    borderRadius: radii.full,
+    backgroundColor: colors.border,
+    marginVertical: spacing[1],
+  },
+  journeyCard: {
+    flex: 1,
+    borderRadius: radii.lg,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing[4],
+    marginBottom: spacing[3],
+    ...shadows.sm,
+  },
+  journeyStageTitle: {
+    ...fontStyles.arabic.bold,
+    color: colors.primary,
+    fontSize: fontSize[18],
+    lineHeight: arabicLineHeight(fontSize[18]),
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  journeyStageBody: {
+    ...fontStyles.arabic.regular,
+    color: colors.neutral700,
+    fontSize: fontSize[14],
+    lineHeight: arabicLineHeight(fontSize[14]),
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginTop: spacing[1],
+  },
+  journeyStageTag: {
+    ...fontStyles.arabicLabel.semibold,
+    color: colors.accent,
+    fontSize: fontSize[12],
+    lineHeight: bodyLineHeight(fontSize[12]),
+    writingDirection: 'rtl',
+    marginTop: spacing[2],
+  },
+  effortHeading: {
+    ...fontStyles.arabic.bold,
+    color: colors.primary,
+    fontSize: fontSize[18],
+    lineHeight: arabicLineHeight(fontSize[18]),
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginBottom: spacing[3],
+  },
+  effortList: {
+    gap: spacing[3],
+  },
+  effortRow: {
+    flexDirection: 'row-reverse',
+    alignItems: 'flex-start',
+    gap: spacing[3],
+    borderRadius: radii.lg,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+    padding: spacing[4],
+  },
+  effortRowActive: {
+    borderColor: colors.accentBorder,
+    backgroundColor: colors.accentSoft,
+  },
+  effortDot: {
+    width: 12,
+    height: 12,
+    borderRadius: radii.full,
+    backgroundColor: colors.border,
+    marginTop: 6,
+  },
+  effortDotActive: {
+    backgroundColor: colors.accent,
+  },
+  effortCopy: {
+    flex: 1,
+    alignItems: 'flex-end',
+  },
+  effortTitleRow: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    alignSelf: 'stretch',
+    gap: spacing[2],
+  },
+  effortTitle: {
+    ...fontStyles.arabic.bold,
+    color: colors.primary,
+    fontSize: fontSize[16],
+    lineHeight: arabicLineHeight(fontSize[16]),
+    writingDirection: 'rtl',
+    flexShrink: 1,
+  },
+  effortLabel: {
+    ...fontStyles.arabicLabel.bold,
+    color: colors.neutral500,
+    fontSize: fontSize[12],
+    lineHeight: bodyLineHeight(fontSize[12]),
+    writingDirection: 'rtl',
+  },
+  effortLabelActive: {
+    color: colors.accent,
+  },
+  effortBody: {
+    ...fontStyles.arabic.regular,
+    color: colors.neutral700,
+    fontSize: fontSize[13],
+    lineHeight: arabicLineHeight(fontSize[13]),
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginTop: spacing[1],
+  },
+  roadmapEncouragement: {
+    marginTop: spacing[5],
+    borderRadius: radii.lg,
+    backgroundColor: colors.primary,
+    padding: spacing[4],
+  },
+  roadmapEncouragementTitle: {
+    ...fontStyles.arabic.bold,
+    color: colors.onPrimary,
+    fontSize: fontSize[16],
+    lineHeight: arabicLineHeight(fontSize[16]),
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  roadmapEncouragementBody: {
+    ...fontStyles.arabic.regular,
+    color: colors.onPrimaryMuted,
+    fontSize: fontSize[14],
+    lineHeight: arabicLineHeight(fontSize[14]),
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    marginTop: spacing[2],
   },
 });
