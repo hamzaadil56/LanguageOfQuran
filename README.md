@@ -1,97 +1,448 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Language of Quran
 
-# Getting Started
+> Learn Classical and Quranic Arabic through focused, rewarding mobile game missions—designed for English and Urdu speakers.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+**Status:** Phase 0 product prototype. The 2D mission engine and Huruf al-Hijja prototype are implemented in React Native. The admin portal, backend, accounts, and full curriculum are not implemented yet.
 
-## Step 1: Start Metro
+## Overview
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+Language of Quran is a mobile learning game that helps learners understand the Arabic of the Qur'an rather than only recite or transliterate it. The experience combines a structured Classical Arabic curriculum, short interactive lessons, pronunciation support, mastery gates, feedback, and visible rewards.
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+The product direction is intentionally **2D-first**. A clear, polished learning experience is more valuable—and faster to launch—than a 3D simulation. The 2D game can still feel playful and spatial through a visual journey map, tactile cards, progress paths, unlocks, and meaningful rewards.
 
-```sh
-# Using npm
-npm start
+The central product rule is:
 
-# OR using Yarn
-yarn start
+> **Learning is the game. Every visual and interaction must make Arabic easier to understand.**
+
+## The Problem
+
+Many English- and Urdu-speaking Muslims can read Arabic script or recite portions of the Qur'an without understanding the grammar and meaning of what they read. Learning Classical Arabic is difficult because:
+
+- Existing resources are often text-heavy, grammar-first, and difficult to follow without a teacher.
+- Courses are fragmented across books, videos, PDFs, and lectures rather than organized into one guided path.
+- Learners lack immediate feedback, frequent recall practice, and a clear sense of progress.
+- Most products do not serve English and Urdu speakers equally well.
+- General Arabic courses often emphasize modern dialects instead of the patterns most useful for understanding the Qur'an.
+- Static lesson content is expensive to improve and cannot adapt to learner performance.
+
+## The Solution
+
+Language of Quran turns Quranic Arabic study into a guided 2D learning game:
+
+1. The learner follows a visual vertical journey map of lessons and mastery gates.
+2. Each lesson introduces one concept through focused explanation and an interactive teaching surface.
+3. The learner selects, listens, matches, builds, and applies concepts through short exercises.
+4. A practical Mission Gate verifies understanding before progression.
+5. Failed gates create targeted remediation and an alternate retake instead of a hard failure.
+6. Completing a gate awards XP, updates mastery, and visibly unlocks the next node.
+7. Content editors create and update missions through structured lesson definitions without changing app code.
+
+The goal is **durable, healthy motivation**. XP, streaks, badges, and unlocks reinforce demonstrated learning. The product avoids manipulative dark patterns, pay-to-win progression, hearts that block learning, and mandatory timers.
+
+## Product Principles
+
+- **Learning before decoration:** Remove any visual or interaction that does not improve comprehension.
+- **One mission, one primary objective:** Each lesson teaches a focused skill and proves it through application.
+- **Active learning:** Learners select, listen, trace, build, match, and translate instead of only reading.
+- **Immediate feedback:** Every answer explains why it is right or wrong.
+- **Mastery gates:** New lessons unlock through demonstrated understanding.
+- **Mistakes create remediation:** Errors lead to targeted practice and a fresh assessment opportunity.
+- **Clear progression:** The learner always sees what they completed, what is active, and what unlocks next.
+- **Bilingual instruction:** English and Urdu explanations support a shared Quranic Arabic curriculum.
+- **Content is data:** Missions are versioned definitions interpreted by a generic 2D lesson runtime.
+- **Respectful accuracy:** Quranic examples are referenced and reviewed before publication.
+
+## Target Audience
+
+| Audience | Primary need |
+| --- | --- |
+| English-speaking learners | Learn Quranic Arabic with English explanations and a clear beginner path. |
+| Native Urdu-speaking learners | Use familiar Urdu explanations while learning Classical Arabic patterns. |
+| Returning learners | Refresh grammar and vocabulary through review and mastery checks. |
+| Content editors | Create and organize lessons without engineering support. |
+| Arabic/Quran reviewers | Verify linguistic accuracy, references, and respectful presentation. |
+| Administrators and analysts | Manage publishing, roles, and learning-performance reporting. |
+
+## Course Structure
+
+The following vocabulary is used consistently across mobile, admin, API, and database:
+
+```text
+Course
+└── Module
+    └── Level
+        └── Topic
+            └── Mission (lesson)
+                ├── Teaching steps
+                ├── Practice exercises
+                └── Mission Gate
 ```
 
-## Step 2: Build and run your app
+| Unit | Definition | Example |
+| --- | --- | --- |
+| **Course** | Complete curriculum journey | Quranic Arabic Foundations |
+| **Module** | Major themed stage | Foundations of Arabic |
+| **Level** | Chapter or checkpoint inside a module | Huruf al-Hijja |
+| **Topic** | Focused learning objective | Letters and their sounds |
+| **Mission** | Smallest playable lesson | Meet the Huruf al-Hijja |
+| **Exercise** | One interaction inside a mission | Listen and select the correct letter |
+| **Mission Gate** | Practical assessment before unlocking the next mission | 3–5 questions |
+| **Level Gate** | Mixed assessment after a level | 8–12 questions |
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+## 2D Experience Model
 
-### Android
+### Mission Journey Map
 
-```sh
-# Using npm
-npm run android
+The home view for a mission is a vertical, Duolingo-style circle roadmap. There is no welcome or interstitial card before it: the learner lands directly on the pathway.
 
-# OR using Yarn
-yarn android
+- Each topic or assessment is a single circle connected to the next circle by a visible pathway.
+- The first topic is available immediately. Tapping its circle opens the complete topic flow.
+- The active circle has a soft halo and a clear start label. Locked circles remain visible, muted, and disabled.
+- Completing a topic returns the learner to the roadmap, turns that circle mint with a checkmark, awards XP, and unlocks the next connected circle.
+- A compact reward toast confirms completion without adding another decision screen.
+- A compact top header shows the mission title, level, XP, and roadmap progress.
+
+For the Huruf al-Hijja prototype, the path contains:
+
+1. **Huruf al-Hijja** — an interactive 28-letter lesson with pronunciation.
+2. **Harakat** — a focused lesson on fathah, kasrah, and dammah.
+3. **Practical Assessment** — the Mission Gate.
+
+### Topic Learning Flow
+
+Every topic is completed as one linear, horizontal step flow inside a focused lesson shell. Learning, reading, listening, and practice are not split across tabs or separate pages.
+
+1. **Learn (`تعارف`)** — one focused explanation with a single large concept disc. Tapping the disc plays the first pronunciation.
+2. **Explore (`سیکھیں`)** — the learner taps letters or harakat directly. A tap selects the item, plays its pronunciation immediately, and updates the inspector with its name and rule; the replay button remains available.
+3. **Practice (`مشق`)** — two short checks sit in the same flow. Each answer receives immediate visual feedback and a concise explanation.
+4. **Complete** — the final primary action returns the learner to the roadmap, marks the topic circle complete, awards XP, and unlocks the next circle.
+
+The lesson shell keeps the interaction predictable:
+
+- The top bar shows the topic, current mode (`تعارف`, `سیکھیں`, or `مشق`), step count, and progress bar.
+- The primary action stays fixed at the bottom so the learner always knows how to continue.
+- Steps slide in horizontally in the RTL forward direction and reset scroll position, keeping the next action visible.
+- The interface avoids extra cards, 3D controls, delay animations, and competing actions.
+
+### Huruf al-Hijja Teaching Flow
+
+- Present the topic introduction and a tappable `ا` concept disc.
+- Present all 28 letters in a stable right-to-left grid.
+- Tapping any letter selects it and plays its pronunciation immediately.
+- Show the selected Arabic letter, its Urdu name, and a replay button.
+- Complete two practical checks inside the same topic flow.
+- Reward completion with XP, mark the roadmap circle complete, and unlock Harakat.
+
+### Harakat Teaching Flow
+
+- Present fathah, kasrah, and dammah as three clear visual cards.
+- Show an example form such as `بَ`, `بِ`, and `بُ`.
+- Tapping any card selects it and plays its pronunciation immediately.
+- Include the Urdu name, Arabic name, adjective, and rule:
+  - زبر / فتحہ → مفتوح
+  - زیر / کسرہ → مکسور
+  - پیش / ضمہ → مضموم
+- Complete two practical checks inside the same topic flow.
+- Reward completion with XP, mark the roadmap circle complete, and unlock the Mission Gate.
+
+### Mission Gate
+
+- The prototype contains five practical questions.
+- Questions use recognition, discrimination, and application.
+- The pass threshold is 80% (4 of 5).
+- Answers receive immediate feedback and a short explanation.
+- The result screen shows XP, score, mastered concepts, and the next unlock.
+- A failed gate shows missed concepts, a short review, and a retry action.
+
+## Gamification and Rewards
+
+| Mechanic | Purpose | Guardrail |
+| --- | --- | --- |
+| **XP** | Immediate recognition for completion | Server-authoritative in production |
+| **Journey map** | Makes progress and next steps visible | Core knowledge is never paywalled |
+| **Mastery checkmarks** | Shows completed learning objectives | Requires gate performance |
+| **Unlocks** | Gives the learner a clear next goal | Failed gates always provide remediation |
+| **Streaks** | Encourages consistent practice | Flexible goals and break-friendly messaging |
+| **Badges** | Celebrates meaningful milestones | Rewards learning outcomes, not empty taps |
+| **Review queue** | Revisits difficult concepts | Integrated into the daily learning path |
+
+The initial prototype keeps the economy simple: `10 XP` per concept and `25 XP` for passing the Mission Gate, for a total of `45 XP`.
+
+## Dynamic Mission Architecture
+
+Lessons remain dynamic even though the experience is 2D. A mission is a validated, versioned content definition interpreted by a generic lesson runtime.
+
+### 2D Mission Blueprints
+
+| Blueprint | Structure |
+| --- | --- |
+| **Concept Topic Flow** | Intro / tap-to-listen → Explore / tap-to-listen → Practice ×2 → Complete & unlock |
+| **Practice Lesson** | Warm-up → Mixed Review → Application → Summary |
+| **Mission Gate** | Questions → Feedback → Result → Remediation when needed |
+| **Review Session** | Due concepts → Mixed Retrieval → Result |
+
+### Reusable 2D Exercise Templates
+
+- Letter/word showcase
+- Listen and select
+- Multiple choice
+- Shape or symbol discrimination
+- Matching pairs
+- Word-bank ordering
+- Fill in the blank
+- Select in context
+- Choose translation
+- Compare examples
+- Explain the pattern
+
+Each template has:
+
+- Localized prompt and instructions
+- Arabic content and optional audio
+- Answer key and validation rules
+- Hints and feedback
+- Concept tags for mastery and remediation
+- Analytics event names
+
+### Mission Definition
+
+The prototype mission is stored as:
+
+```text
+src/content/missions/huruf-al-hijja-v1.json
 ```
 
-### iOS
+It is loaded through `src/content/missionCatalog.ts` and interpreted by the renderer-independent state machine in `src/domain/mission.ts`. The mission uses `mission_flow_v1`: ordered `concept` stations (each with a display template and practice bank) and an `assessment` station. Screens do not hardcode lesson questions, sequence, or roadmap nodes.
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+The same definition can later be delivered by a content API/CDN.
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+### Admin Mission Studio
+
+The planned admin portal will let editors:
+
+- Create and reorder courses, modules, levels, topics, missions, and exercises.
+- Choose a blueprint and fill required teaching/practice/assessment slots.
+- Configure prompts, options, answer keys, hints, and explanations.
+- Provide English and Urdu instructional content.
+- Add pronunciation audio from an approved library.
+- Configure passing score, remediation mapping, rewards, and unlock target.
+- Preview the exact mobile lesson experience.
+- Validate, review, publish, archive, and version content.
+
+Published versions remain immutable. Progress points to stable IDs so content corrections do not erase learner history.
+
+## Proposed System Architecture
+
+| Surface | Proposed technology | Responsibility |
+| --- | --- | --- |
+| Mobile app | React Native + TypeScript | Journey map, lessons, gate, review, progress |
+| Admin portal | Next.js + TypeScript | Curriculum, lesson builder, review, publishing |
+| API | Node.js + TypeScript | Content delivery, attempts, scoring, progress, rewards |
+| Database | PostgreSQL | Versioned content, users, attempts, mastery, rewards, audit |
+| Media | Object storage + CDN | Reviewed audio and future images |
+| Analytics | Event pipeline + dashboards | Learning quality, retention, content performance |
+
+### Architecture Rules
+
+- The API is the source of truth for published content, attempts, scoring, unlocks, and rewards.
+- Mission definitions contain data and template references, never arbitrary executable code.
+- Practice validation may run locally for instant feedback; gate finalization and rewards are server-authoritative in production.
+- Published content is versioned; corrections create a new version.
+- Arabic content is stored separately from English and Urdu instructional translations.
+- All user-facing strings are localized from the start.
+
+## Core Data Model
+
+Key entities:
+
+- `courses`, `modules`, `levels`, `topics`, `missions`
+- `mission_versions`: immutable versioned lesson definitions
+- `exercises`: typed exercise payloads and answer rules
+- `assessment_banks` and `assessment_items`
+- `content_translations`: English and Urdu fields
+- `prerequisites`: unlock rules
+- `users`: locale, time zone, and preferences
+- `mission_attempts` and `interaction_responses`
+- `gate_attempts`: score, pass state, remediation, retake linkage
+- `topic_mastery`, `review_items`, `reward_ledger`, `achievements`
+- `audit_logs`: editorial, review, and publishing history
+
+## MVP Scope
+
+### Learner App
+
+- 2D journey map and mission progress
+- Concept lesson renderer
+- Huruf al-Hijja 28-letter grid and pronunciation
+- Harakat cards and pronunciation
+- Immediate feedback, hints, and explanations
+- Mission Gate with 80% threshold
+- Remediation and retry
+- XP, completion, and unlock states
+- English and Urdu interface/content foundation
+- Accessible touch targets, RTL layout, and scalable text
+
+### Admin and Platform
+
+- Versioned mission and exercise definitions
+- 2D blueprint/template registry
+- Admin lesson builder, validation, preview, review, and publish
+- Content API, PostgreSQL, CDN audio delivery
+- Server-authoritative gate scoring and rewards
+- Learning and content analytics
+
+### Planned After MVP
+
+- Placement and onboarding
+- Expanded curriculum and advanced grammar
+- Typed Arabic production exercises
+- Adaptive difficulty and personalized review
+- Offline mission bundles
+- Streaks, quests, leagues, and social/study-circle features
+- Teacher or parent reporting
+
+### Not in Scope
+
+- 3D worlds, avatars, or real-time simulation
+- Open-world exploration
+- Replacing qualified teachers
+- Full tafsir, legal rulings, or theology instruction
+- Modern spoken Arabic dialects
+- User-generated public content
+
+## Content Accuracy and Review
+
+- A qualified Classical Arabic and Qur'an reviewer approves published missions.
+- Quranic quotations include verified surah and ayah references.
+- Direct Quranic quotations are distinguished from constructed teaching examples.
+- Arabic orthography and diacritics remain consistent.
+- English and Urdu translations are reviewed together.
+- Reported audio is reviewed before replacing prototype pronunciation clips.
+
+## Success Metrics
+
+North-star metric: **weekly learners who pass a mastery gate or correctly recall a concept in review**.
+
+Supporting metrics:
+
+- Activation: first mission completion
+- Learning: gate pass rate, delayed review accuracy, remediation recovery
+- Progression: lesson completion and drop-off by stage
+- Content quality: repeated errors and hint usage by exercise
+- Habit: weekly goal completion and D1/D7/D30 retention
+- Reliability: crash-free sessions and mission-start time
+
+## Delivery Roadmap
+
+### Phase 0 — 2D Product Prototype
+
+- Finalize 2D journey and lesson UX.
+- Build Huruf al-Hijja mission and Mission Gate.
+- Verify Android and iOS parity.
+- Validate Urdu typography and pronunciation interaction.
+- Establish mission-definition and state-machine contracts.
+
+### Phase 1 — MVP Vertical Slice
+
+- Add authentication and persistence.
+- Build backend content delivery and attempt APIs.
+- Build Admin Mission Studio for the 2D template catalog.
+- Add one reviewed module with multiple levels and missions.
+- Add analytics and operational monitoring.
+
+### Phase 2 — Launch MVP
+
+- Complete the foundational curriculum.
+- Add review scheduling, mastery, streaks, and notifications.
+- Run closed beta with English- and Urdu-speaking learners.
+- Improve lessons using analytics and interviews before public launch.
+
+### Phase 3 — Scale
+
+- Add richer exercise templates and audio.
+- Expand advanced Quranic grammar.
+- Add optional social/study-circle tools.
+- Optimize content operations and personalization.
+
+## Current Repository
+
+The mobile application uses:
+
+- React Native `0.88.1`
+- React `19.3.0`
+- TypeScript
+- Expo Audio for pronunciation playback
+- React Native Safe Area Context
+- Jest and ESLint
+
+The 3D renderer and 3D dependencies have been removed.
+
+## Local Development
+
+### Prerequisites
+
+- Node.js `22.11.0` or newer
+- npm
+- Android Studio and an Android emulator/device
+- Xcode, Ruby, Bundler, and CocoaPods for iOS
+
+### Install
+
+```sh
+npm install
+```
+
+For iOS:
 
 ```sh
 bundle install
-```
-
-Then, and every time you update your native dependencies, run:
-
-```sh
+cd ios
 bundle exec pod install
+cd ..
 ```
 
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
+### Run
+
+Start Metro:
 
 ```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
+npm start
 ```
 
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
+Android:
 
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
+```sh
+npm run android
+```
 
-## Step 3: Modify your app
+iOS:
 
-Now that you have successfully run the app, let's make changes!
+```sh
+npm run ios
+```
 
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
+Xcode 27 uses the `DeviceHub` application rather than the older standalone `Simulator` app.
 
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
+### Quality Checks
 
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
+```sh
+npm run typecheck
+npm run lint
+npm test -- --runInBand
+```
 
-## Congratulations! :tada:
+## Immediate Next Steps
 
-You've successfully run and modified your React Native App. :partying_face:
+1. Complete physical-device and small-screen QA and add automated end-to-end UI coverage for the roadmap and topic flows.
+2. Review the Urdu microcopy and Arabic content with the subject reviewer.
+3. Replace prototype audio with reviewed human recordings.
+4. Define and implement the content API and versioned mission contract.
+5. Build Admin Mission Studio and the first multi-mission vertical slice.
 
-### Now what?
+## Contributing
 
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+- Keep the hierarchy and naming aligned with this README.
+- Keep missions and exercises data-driven.
+- Add tests for runtime transitions, scoring, remediation, and rewards.
+- Localize all learner-facing strings in English and Urdu.
+- Treat Quranic text, translations, explanations, and audio as reviewed content changes.
