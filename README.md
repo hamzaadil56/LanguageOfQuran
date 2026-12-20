@@ -52,6 +52,19 @@ The goal is **durable, healthy motivation**. XP, streaks, badges, and unlocks re
 - **Content is data:** Missions are versioned definitions interpreted by a generic 2D lesson runtime.
 - **Respectful accuracy:** Quranic examples are referenced and reviewed before publication.
 
+## Design System
+
+The LOQ visual system is defined in [DESIGN.md](DESIGN.md) and [tokens.json](tokens.json), then consumed in TypeScript through `src/design/tokens.ts` and `src/design/fonts.ts`.
+
+- **Prussian Blue `#14213D`** carries the brand, headers, completed states, and high-contrast text.
+- **Warm Orange `#FCA311`** is reserved for primary CTAs, active/topic highlights, progress fills, audio actions, and rewards.
+- **White, Alabaster Grey `#E5E5E5`, Neutral 500 `#737373`, Neutral 700 `#404040`, and Black** provide the neutral surface and text system.
+- **Inter** is used for English and Latin labels, **Noto Naskh Arabic** for Urdu/Arabic content, and **Noto Sans Arabic** for compact Arabic labels. All three families are bundled through Expo Font.
+- Selection cards use white with an Alabaster border; selected states use an Orange border and soft Orange tint.
+- Arabic and Urdu content uses a `1.9` line-height multiplier; English and numeric UI uses `1.5`.
+- Primary CTAs are Orange with Prussian Blue text. White text is never placed on Orange.
+- Mission screens consume semantic tokens and loaded font families rather than raw hex values.
+
 ## Target Audience
 
 | Audience | Primary need |
@@ -372,8 +385,10 @@ The mobile application uses:
 - React `19.3.0`
 - TypeScript
 - Expo Audio for pronunciation playback
+- Expo Font with Inter, Noto Naskh Arabic, and Noto Sans Arabic
 - React Native Safe Area Context
 - Jest and ESLint
+- LOQ design tokens in `tokens.json`, `DESIGN.md`, and `src/design/`
 
 The 3D renderer and 3D dependencies have been removed.
 

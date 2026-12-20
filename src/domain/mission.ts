@@ -49,7 +49,6 @@ export interface HarakaCard {
   arabicName: string;
   adjective: string;
   rule: string;
-  accent: string;
   audioKey: Extract<AudioKey, `haraka-${string}`>;
 }
 

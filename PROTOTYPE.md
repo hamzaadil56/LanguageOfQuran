@@ -14,6 +14,9 @@ This prototype validates the launch-focused 2D learning experience with the firs
 - Urdu-first 28-letter Huruf al-Hijja grid; tapping a letter selects it and plays pronunciation immediately
 - Fathah, kasrah, and dammah cards; tapping a card selects it and plays pronunciation immediately
 - Letter/haraka inspectors with names, rules, and replay audio
+- LOQ design system applied across roadmap, lessons, feedback, rewards, and results: Prussian Blue brand surfaces, controlled Orange CTAs/rewards, Alabaster borders, and soft tokenized shadows
+- Loaded Inter, Noto Naskh Arabic, and Noto Sans Arabic fonts with RTL-aware line height and direction
+- Shared color, typography, spacing, radius, and shadow tokens consumed from `tokens.json` through `src/design/tokens.ts`
 - Five-question Mission Gate with immediate feedback
 - 80% passing threshold, remediation view, and retry
 - Completion result with XP, score, learned concepts, and next unlock
@@ -26,6 +29,8 @@ This prototype validates the launch-focused 2D learning experience with the firs
 - React `19.3.0`
 - TypeScript
 - Expo Audio `58.0.12`
+- Expo Font `58.0.12`
+- `@expo-google-fonts/inter`, `@expo-google-fonts/noto-naskh-arabic`, and `@expo-google-fonts/noto-sans-arabic`
 - React Native Safe Area Context
 - Jest and ESLint
 
@@ -57,6 +62,15 @@ Main 2D experience:
 
 ```text
 src/experience/MissionGame.tsx
+```
+
+Design system:
+
+```text
+DESIGN.md
+tokens.json
+src/design/tokens.ts
+src/design/fonts.ts
 ```
 
 The 31 prototype pronunciation clips in `src/assets/audio/` were generated with the macOS Arabic system voice. They validate the audio interaction and asset pipeline only; reviewed human recordings are required before launch.
@@ -98,13 +112,13 @@ npm run lint
 npm test -- --runInBand
 ```
 
-Current Jest result: **2 suites, 11 tests passed**.
+Current Jest result: **3 suites, 13 tests passed**.
 
 Native verification:
 
 - Android debug APK builds successfully with the 2D-only dependency set.
 - iOS Simulator Debug builds successfully.
-- Android and iOS production JavaScript bundles include all 31 audio assets.
+- Android and iOS production JavaScript bundles include all 31 audio assets and the 9 required Inter/Noto font files (40 assets total).
 - Android emulator full flow verified end-to-end: roadmap → Huruf topic → two practices → reward/map unlock → Harakat topic → two practices → Mission Gate unlock → five-question gate → result screen → mission reset. Android audio logs confirm pronunciation playback on tap.
 - iOS Simulator renders the latest circular roadmap and streamlined topic intro from the shared JavaScript bundle; iOS audio logs confirm tap-to-listen playback starts without runtime errors.
 - Full touch-through automation on iOS was not available in this environment, so physical-device and small-screen interaction QA remains before launch.

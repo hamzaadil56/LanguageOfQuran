@@ -97,7 +97,6 @@
             "arabicName": "فَتْحَة",
             "adjective": "مَفْتُوح",
             "rule": "جس حرف پر زبر ہو اس حرف کو مفتوح کہا جاتا ہے۔",
-            "accent": "#F4B942",
             "audioKey": "haraka-01"
           },
           {
@@ -106,7 +105,6 @@
             "arabicName": "كَسْرَة",
             "adjective": "مَكْسُور",
             "rule": "جس حرف پر زیر ہو اس حرف کو مکسور کہا جاتا ہے۔",
-            "accent": "#FF7A7A",
             "audioKey": "haraka-02"
           },
           {
@@ -115,7 +113,6 @@
             "arabicName": "ضَمَّة",
             "adjective": "مَضْمُوم",
             "rule": "جس حرف پر پیش ہو اس حرف کو مضموم کہا جاتا ہے۔",
-            "accent": "#63E6BE",
             "audioKey": "haraka-03"
           }
         ]
