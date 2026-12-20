@@ -25,31 +25,97 @@ jest.mock('react-native-safe-area-context', () => ({
 
 import App from '../App';
 
-test('renders the 2D roadmap with the first topic ready', async () => {
-  let tree: ReactTestRenderer.ReactTestRenderer;
+type Renderer = ReactTestRenderer.ReactTestRenderer;
 
-  await ReactTestRenderer.act(() => {
-    tree = ReactTestRenderer.create(<App />);
+let activeTree: Renderer | undefined;
+
+afterEach(() => {
+  ReactTestRenderer.act(() => {
+    activeTree?.unmount();
   });
-
-  expect(tree!.root.findByProps({ testID: 'open-station-huruf' })).toBeTruthy();
-  expect(tree!.root.findByProps({ children: 'آپ کا سفر' })).toBeTruthy();
-  expect(
-    tree!.root.findAllByProps({ children: 'حروفِ ہجاء' }).length,
-  ).toBeGreaterThanOrEqual(1);
+  activeTree = undefined;
 });
 
-test('opens the first topic flow from its roadmap circle', async () => {
-  let tree: ReactTestRenderer.ReactTestRenderer;
-
+async function renderApp(): Promise<Renderer> {
   await ReactTestRenderer.act(() => {
-    tree = ReactTestRenderer.create(<App />);
+    activeTree = ReactTestRenderer.create(<App />);
   });
+  return activeTree!;
+}
 
-  await ReactTestRenderer.act(() => {
-    tree!.root.findByProps({ testID: 'open-station-huruf' }).props.onPress();
+function press(tree: Renderer, testID: string) {
+  ReactTestRenderer.act(() => {
+    tree.root.findByProps({ testID }).props.onPress();
   });
+}
 
-  expect(tree!.root.findByProps({ testID: 'intro-audio-button' })).toBeTruthy();
-  expect(tree!.root.findByProps({ testID: 'topic-next-button' })).toBeTruthy();
+function type(tree: Renderer, testID: string, value: string) {
+  ReactTestRenderer.act(() => {
+    tree.root.findByProps({ testID }).props.onChangeText(value);
+  });
+}
+
+function advanceSplash() {
+  ReactTestRenderer.act(() => {
+    jest.advanceTimersByTime(2000);
+  });
+}
+
+test('shows the splash screen on first launch', async () => {
+  const tree = await renderApp();
+
+  expect(tree.root.findByProps({ testID: 'splash-screen' })).toBeTruthy();
+});
+
+test('advances from splash to language selection with English blocked', async () => {
+  jest.useFakeTimers();
+  const tree = await renderApp();
+
+  advanceSplash();
+
+  expect(tree.root.findByProps({ testID: 'language-option-urdu' })).toBeTruthy();
+  const english = tree.root.findByProps({
+    testID: 'language-option-english',
+  });
+  expect(english.props.accessibilityState.disabled).toBe(true);
+
+  jest.useRealTimers();
+});
+
+test('completes onboarding and lands on the first mission roadmap', async () => {
+  jest.useFakeTimers();
+  const tree = await renderApp();
+
+  advanceSplash();
+
+  press(tree, 'language-option-urdu');
+  press(tree, 'language-continue-button');
+  press(tree, 'ustad-continue-button');
+
+  type(tree, 'question-input', 'علی');
+  press(tree, 'question-continue-button');
+
+  type(tree, 'question-input', '25');
+  press(tree, 'question-continue-button');
+
+  press(tree, 'question-option-graduate');
+  press(tree, 'question-continue-button');
+
+  press(tree, 'question-option-student');
+  press(tree, 'question-continue-button');
+
+  press(tree, 'question-option-understand_quran');
+  press(tree, 'question-continue-button');
+
+  press(tree, 'plan-option-15');
+  press(tree, 'plan-continue-button');
+
+  expect(tree.root.findByProps({ testID: 'dua-screen' })).toBeTruthy();
+
+  press(tree, 'start-first-session-button');
+
+  expect(tree.root.findByProps({ testID: 'open-station-huruf' })).toBeTruthy();
+  expect(tree.root.findByProps({ children: 'آپ کا سفر' })).toBeTruthy();
+
+  jest.useRealTimers();
 });

@@ -22,6 +22,7 @@ This prototype validates the launch-focused 2D learning experience with the firs
 - Completion result with XP, score, learned concepts, and next unlock
 - Renderer-independent mission engine with Jest coverage
 - Versioned mission JSON loaded from a content catalog
+- First-run onboarding: splash → Urdu language selection (English blocked for a later phase) → Ustad mentor introduction → name/age/education/profession/reason questions → daily time plan → animated dua placeholder → first mission
 
 ## Technology
 
@@ -78,7 +79,13 @@ The 31 prototype pronunciation clips in `src/assets/audio/` were generated with 
 ## UX Flow
 
 ```text
-Launch (already onboarded for this prototype)
+Launch
+  → Splash screen with the LOQ logo
+  → Language selection (Urdu only; English is blocked)
+  → Ustad introduction (mentor and guide)
+  → Onboarding questions (name, age, education, profession, reason)
+  → Daily time commitment
+  → Animated dua (placeholder awaiting final text)
   → Vertical circle roadmap
       Huruf al-Hijja is active; Harakat and Mission Gate are locked
   → Tap the Huruf al-Hijja circle

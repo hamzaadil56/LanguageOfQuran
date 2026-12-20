@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { LOQ_FONT_ASSETS } from './src/design/fonts';
 import { colors } from './src/design/tokens';
 import { MissionGame } from './src/experience/MissionGame';
+import { OnboardingFlow } from './src/onboarding/OnboardingFlow';
 
 function App() {
   const [fontsLoaded, fontError] = useFonts(LOQ_FONT_ASSETS);
+  const [onboarded, setOnboarded] = useState(false);
 
   if (!fontsLoaded && !fontError) {
     return (
@@ -21,7 +23,11 @@ function App() {
     <SafeAreaProvider>
       <View style={styles.root}>
         <StatusBar barStyle="light-content" />
-        <MissionGame />
+        {onboarded ? (
+          <MissionGame />
+        ) : (
+          <OnboardingFlow onComplete={() => setOnboarded(true)} />
+        )}
       </View>
     </SafeAreaProvider>
   );
