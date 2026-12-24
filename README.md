@@ -54,72 +54,102 @@ The goal is **durable, healthy motivation**. XP, streaks, badges, and unlocks re
 
 ## Design System
 
-The LOQ visual system is defined in [DESIGN.md](DESIGN.md) and [tokens.json](tokens.json), then consumed in TypeScript through `src/design/tokens.ts` and `src/design/fonts.ts`.
+The LOQ visual system is defined in [DESIGN.md](docs/DESIGN.md) and [tokens.json](tokens.json), then consumed in TypeScript through `src/shared/theme/tokens.ts` and `src/shared/theme/fonts.ts`.
 
 - **Prussian Blue `#14213D`** carries the brand, headers, completed states, and high-contrast text.
 - **Warm Orange `#FCA311`** is reserved for primary CTAs, active/topic highlights, progress fills, audio actions, and rewards.
 - **White, Alabaster Grey `#E5E5E5`, Neutral 500 `#737373`, Neutral 700 `#404040`, and Black** provide the neutral surface and text system.
 - **Inter** is used for English and Latin labels, **Noto Naskh Arabic** for Urdu/Arabic content, and **Noto Sans Arabic** for compact Arabic labels. All three families are bundled through Expo Font.
-- Selection cards use white with an Alabaster border; selected states use an Orange border and soft Orange tint.
+- Selection cards use white with an Alabaster border; selected states use an Orange border, soft Orange tint, and stronger label weight without radio circles or checkboxes.
+- Light and dark palettes follow the device appearance automatically through the shared theme provider.
+- The learning path uses grounded 3D lesson buttons with soft shadows and natural curved connectors.
+- Level buttons are built by a reusable state-driven `LevelNode`; only the active node renders SVG progress arcs.
 - Arabic and Urdu content uses a `1.9` line-height multiplier; English and numeric UI uses `1.5`.
 - Primary CTAs are Orange with Prussian Blue text. White text is never placed on Orange.
 - Mission screens consume semantic tokens and loaded font families rather than raw hex values.
 
+## Mobile App Architecture
+
+The React Native frontend follows MVVM and is documented in
+[ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+- `src/pages/` contains screen-level composition.
+- `src/components/` contains feature-specific reusable UI.
+- `src/shared/components/` contains cross-feature UI primitives.
+- `src/viewmodels/` connects views to state and user actions.
+- `src/models/` contains pure domain types, rules, reducers, and selectors.
+- `src/data/` loads mission content and maps audio keys to bundled assets.
+- `src/models/course/` and `src/data/courseCatalog.ts` model the game world, modules, topics, missions, and sublevels.
+
+Pages do not contain reducer logic, and models do not depend on React Native.
+This keeps screens small, business rules testable, and future pages and
+components reusable.
+
 ## Target Audience
 
-| Audience | Primary need |
-| --- | --- |
-| English-speaking learners | Learn Quranic Arabic with English explanations and a clear beginner path. |
-| Native Urdu-speaking learners | Use familiar Urdu explanations while learning Classical Arabic patterns. |
-| Returning learners | Refresh grammar and vocabulary through review and mastery checks. |
-| Content editors | Create and organize lessons without engineering support. |
-| Arabic/Quran reviewers | Verify linguistic accuracy, references, and respectful presentation. |
-| Administrators and analysts | Manage publishing, roles, and learning-performance reporting. |
+| Audience                      | Primary need                                                              |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| English-speaking learners     | Learn Quranic Arabic with English explanations and a clear beginner path. |
+| Native Urdu-speaking learners | Use familiar Urdu explanations while learning Classical Arabic patterns.  |
+| Returning learners            | Refresh grammar and vocabulary through review and mastery checks.         |
+| Content editors               | Create and organize lessons without engineering support.                  |
+| Arabic/Quran reviewers        | Verify linguistic accuracy, references, and respectful presentation.      |
+| Administrators and analysts   | Manage publishing, roles, and learning-performance reporting.             |
 
 ## Course Structure
 
 The following vocabulary is used consistently across mobile, admin, API, and database:
 
 ```text
-Course
-└── Module
-    └── Level
-        └── Topic
-            └── Mission (lesson)
-                ├── Teaching steps
-                ├── Practice exercises
-                └── Mission Gate
+Course (the game world)
+└── Module (a stage or region of the map)
+    └── Topic (a focused learning goal)
+        └── Mission (the playable level for that topic)
+            └── Sublevels (lesson, practice, and assessment steps)
 ```
 
-| Unit | Definition | Example |
-| --- | --- | --- |
-| **Course** | Complete curriculum journey | Quranic Arabic Foundations |
-| **Module** | Major themed stage | Foundations of Arabic |
-| **Level** | Chapter or checkpoint inside a module | Huruf al-Hijja |
-| **Topic** | Focused learning objective | Letters and their sounds |
-| **Mission** | Smallest playable lesson | Meet the Huruf al-Hijja |
-| **Exercise** | One interaction inside a mission | Listen and select the correct letter |
-| **Mission Gate** | Practical assessment before unlocking the next mission | 3–5 questions |
-| **Level Gate** | Mixed assessment after a level | 8–12 questions |
+| Unit             | Definition                                                | Example                              |
+| ---------------- | --------------------------------------------------------- | ------------------------------------ |
+| **Course**       | The complete learning world                               | قرآن کی دنیا                         |
+| **Module**       | A major game stage or map region                          | حروفِ ہجاء کی وادی                   |
+| **Topic**        | A focused skill inside a module                           | حروف کو پہچانیں                      |
+| **Mission**      | The playable level that completes a topic                 | پہلا مشن: حروفِ ہجاء                 |
+| **Sublevel**     | One lesson, practice, or assessment step inside a mission | حروفِ ہجاء، حرکات، دروازۂ امتحان     |
+| **Exercise**     | One interaction inside a sublevel                         | Listen and select the correct letter |
+| **Mission Gate** | Practical assessment that verifies a mission              | 3–5 questions                        |
 
 ## 2D Experience Model
 
-### Mission Journey Map
+### Course World Map
 
-The home view for a mission is a vertical, Duolingo-style circle roadmap. There is no welcome or interstitial card before it: the learner lands directly on the pathway.
+After onboarding, the learner lands on the course world map rather than being dropped directly into one mission.
 
-- Each topic or assessment is a single circle connected to the next circle by a visible pathway.
-- The first topic is available immediately. Tapping its circle opens the complete topic flow.
-- The active circle has a soft halo and a clear start label. Locked circles remain visible, muted, and disabled.
-- Completing a topic returns the learner to the roadmap, turns that circle mint with a checkmark, awards XP, and unlocks the next connected circle.
-- A compact reward toast confirms completion without adding another decision screen.
-- A compact top header shows the mission title, level, XP, and roadmap progress.
+- A compact top bar shows the learner's greeting, level, XP, and the current module.
+- One prominent unit banner identifies the active module, its purpose, and module progress.
+- The main canvas shows only the active module's learning path: a clean, winding sequence of sublevel nodes.
+- Completed nodes use a reward color and check; the current node has a halo and “start here” callout; locked nodes stay quiet and muted.
+- A persistent bottom lesson dock shows the current mission and sublevel with one clear Start action.
+- The next module appears only as a locked endpoint, keeping the screen focused while still showing where the learner is going.
+- Completing a mission updates the path, awards XP, and makes the next mission available.
 
-For the Huruf al-Hijja prototype, the path contains:
+### Linear Mission Flow
 
-1. **Huruf al-Hijja** — an interactive 28-letter lesson with pronunciation.
-2. **Harakat** — a focused lesson on fathah, kasrah, and dammah.
-3. **Practical Assessment** — the Mission Gate.
+There is no second roadmap inside a mission. Tapping the current course-path node starts the mission immediately in one continuous Duolingo-style flow.
+
+- The mission opens directly on its first lesson; the learner never has to choose a station from another map.
+- Learning, exploration, listening, practice, and assessment advance through Next or Continue actions.
+- Completing one concept immediately opens the next concept in the same mission shell.
+- After the final concept, the Mission Gate opens directly in the same flow.
+- Back navigation exits to the course path without creating an intermediate mission map.
+- A compact reward toast confirms each concept transition without interrupting the lesson.
+- Passing the Mission Gate shows the result and unlocks the next mission on the course path.
+- Failing opens remediation and retry inside the Gate flow.
+
+For the Huruf al-Hijja prototype, the continuous flow is:
+
+1. **Huruf al-Hijja** — introduction, 28-letter exploration, and two practice steps.
+2. **Harakat** — introduction, interactive harakat cards, and two practice steps.
+3. **Mission Gate** — five-question assessment, remediation when needed, and result.
 
 ### Topic Learning Flow
 
@@ -128,7 +158,7 @@ Every topic is completed as one linear, horizontal step flow inside a focused le
 1. **Learn (`تعارف`)** — one focused explanation with a single large concept disc. Tapping the disc plays the first pronunciation.
 2. **Explore (`سیکھیں`)** — the learner taps letters or harakat directly. A tap selects the item, plays its pronunciation immediately, and updates the inspector with its name and rule; the replay button remains available.
 3. **Practice (`مشق`)** — two short checks sit in the same flow. Each answer receives immediate visual feedback and a concise explanation.
-4. **Complete** — the final primary action returns the learner to the roadmap, marks the topic circle complete, awards XP, and unlocks the next circle.
+4. **Complete** — the final primary action awards XP and opens the next concept directly, or the Mission Gate after the last concept.
 
 The lesson shell keeps the interaction predictable:
 
@@ -144,7 +174,7 @@ The lesson shell keeps the interaction predictable:
 - Tapping any letter selects it and plays its pronunciation immediately.
 - Show the selected Arabic letter, its Urdu name, and a replay button.
 - Complete two practical checks inside the same topic flow.
-- Reward completion with XP, mark the roadmap circle complete, and unlock Harakat.
+- Reward completion with XP and continue directly into Harakat.
 
 ### Harakat Teaching Flow
 
@@ -156,7 +186,7 @@ The lesson shell keeps the interaction predictable:
   - زیر / کسرہ → مکسور
   - پیش / ضمہ → مضموم
 - Complete two practical checks inside the same topic flow.
-- Reward completion with XP, mark the roadmap circle complete, and unlock the Mission Gate.
+- Reward completion with XP and continue directly into the Mission Gate.
 
 ### Mission Gate
 
@@ -169,15 +199,15 @@ The lesson shell keeps the interaction predictable:
 
 ## Gamification and Rewards
 
-| Mechanic | Purpose | Guardrail |
-| --- | --- | --- |
-| **XP** | Immediate recognition for completion | Server-authoritative in production |
-| **Journey map** | Makes progress and next steps visible | Core knowledge is never paywalled |
-| **Mastery checkmarks** | Shows completed learning objectives | Requires gate performance |
-| **Unlocks** | Gives the learner a clear next goal | Failed gates always provide remediation |
-| **Streaks** | Encourages consistent practice | Flexible goals and break-friendly messaging |
-| **Badges** | Celebrates meaningful milestones | Rewards learning outcomes, not empty taps |
-| **Review queue** | Revisits difficult concepts | Integrated into the daily learning path |
+| Mechanic               | Purpose                               | Guardrail                                   |
+| ---------------------- | ------------------------------------- | ------------------------------------------- |
+| **XP**                 | Immediate recognition for completion  | Server-authoritative in production          |
+| **Journey map**        | Makes progress and next steps visible | Core knowledge is never paywalled           |
+| **Mastery checkmarks** | Shows completed learning objectives   | Requires gate performance                   |
+| **Unlocks**            | Gives the learner a clear next goal   | Failed gates always provide remediation     |
+| **Streaks**            | Encourages consistent practice        | Flexible goals and break-friendly messaging |
+| **Badges**             | Celebrates meaningful milestones      | Rewards learning outcomes, not empty taps   |
+| **Review queue**       | Revisits difficult concepts           | Integrated into the daily learning path     |
 
 The initial prototype keeps the economy simple: `10 XP` per concept and `25 XP` for passing the Mission Gate, for a total of `45 XP`.
 
@@ -187,12 +217,12 @@ Lessons remain dynamic even though the experience is 2D. A mission is a validate
 
 ### 2D Mission Blueprints
 
-| Blueprint | Structure |
-| --- | --- |
+| Blueprint              | Structure                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------- |
 | **Concept Topic Flow** | Intro / tap-to-listen → Explore / tap-to-listen → Practice ×2 → Complete & unlock |
-| **Practice Lesson** | Warm-up → Mixed Review → Application → Summary |
-| **Mission Gate** | Questions → Feedback → Result → Remediation when needed |
-| **Review Session** | Due concepts → Mixed Retrieval → Result |
+| **Practice Lesson**    | Warm-up → Mixed Review → Application → Summary                                    |
+| **Mission Gate**       | Questions → Feedback → Result → Remediation when needed                           |
+| **Review Session**     | Due concepts → Mixed Retrieval → Result                                           |
 
 ### Reusable 2D Exercise Templates
 
@@ -222,10 +252,10 @@ Each template has:
 The prototype mission is stored as:
 
 ```text
-src/content/missions/huruf-al-hijja-v1.json
+src/data/missions/huruf-al-hijja-v1.json
 ```
 
-It is loaded through `src/content/missionCatalog.ts` and interpreted by the renderer-independent state machine in `src/domain/mission.ts`. The mission uses `mission_flow_v1`: ordered `concept` stations (each with a display template and practice bank) and an `assessment` station. Screens do not hardcode lesson questions, sequence, or roadmap nodes.
+It is loaded through `src/data/missionCatalog.ts` and interpreted by the renderer-independent state machine in `src/models/mission/`. The mission uses `mission_flow_v1`: ordered `concept` stations (each with a display template and practice bank) and an `assessment` station. Screens do not hardcode lesson questions, sequence, or roadmap nodes.
 
 The same definition can later be delivered by a content API/CDN.
 
@@ -233,7 +263,7 @@ The same definition can later be delivered by a content API/CDN.
 
 The planned admin portal will let editors:
 
-- Create and reorder courses, modules, levels, topics, missions, and exercises.
+- Create and reorder courses, modules, topics, missions, sublevels, and exercises.
 - Choose a blueprint and fill required teaching/practice/assessment slots.
 - Configure prompts, options, answer keys, hints, and explanations.
 - Provide English and Urdu instructional content.
@@ -246,14 +276,14 @@ Published versions remain immutable. Progress points to stable IDs so content co
 
 ## Proposed System Architecture
 
-| Surface | Proposed technology | Responsibility |
-| --- | --- | --- |
-| Mobile app | React Native + TypeScript | Journey map, lessons, gate, review, progress |
-| Admin portal | Next.js + TypeScript | Curriculum, lesson builder, review, publishing |
-| API | Node.js + TypeScript | Content delivery, attempts, scoring, progress, rewards |
-| Database | PostgreSQL | Versioned content, users, attempts, mastery, rewards, audit |
-| Media | Object storage + CDN | Reviewed audio and future images |
-| Analytics | Event pipeline + dashboards | Learning quality, retention, content performance |
+| Surface      | Proposed technology         | Responsibility                                              |
+| ------------ | --------------------------- | ----------------------------------------------------------- |
+| Mobile app   | React Native + TypeScript   | Journey map, lessons, gate, review, progress                |
+| Admin portal | Next.js + TypeScript        | Curriculum, lesson builder, review, publishing              |
+| API          | Node.js + TypeScript        | Content delivery, attempts, scoring, progress, rewards      |
+| Database     | PostgreSQL                  | Versioned content, users, attempts, mastery, rewards, audit |
+| Media        | Object storage + CDN        | Reviewed audio and future images                            |
+| Analytics    | Event pipeline + dashboards | Learning quality, retention, content performance            |
 
 ### Architecture Rules
 
@@ -388,7 +418,8 @@ The mobile application uses:
 - Expo Font with Inter, Noto Naskh Arabic, and Noto Sans Arabic
 - React Native Safe Area Context
 - Jest and ESLint
-- LOQ design tokens in `tokens.json`, `DESIGN.md`, and `src/design/`
+- LOQ design tokens in `tokens.json`, `docs/DESIGN.md`, and `src/shared/theme/`
+- MVVM frontend organization documented in `docs/ARCHITECTURE.md`
 
 The 3D renderer and 3D dependencies have been removed.
 

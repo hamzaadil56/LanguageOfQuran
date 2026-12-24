@@ -1,5 +1,12 @@
 import rawTokens from '../tokens.json';
-import { colors, fontFamilies, radii, spacing } from '../src/design/tokens';
+import {
+  colors,
+  darkColors,
+  fontFamilies,
+  lightColors,
+  radii,
+  spacing,
+} from '../src/shared/theme/tokens';
 
 describe('LOQ design tokens', () => {
   test('exposes the supplied Prussian Blue and Orange palette', () => {
@@ -15,5 +22,12 @@ describe('LOQ design tokens', () => {
     expect(fontFamilies.sansBold).toBe('Inter_700Bold');
     expect(fontFamilies.arabicBold).toBe('NotoNaskhArabic_700Bold');
     expect(fontFamilies.arabicLabelSemibold).toBe('NotoSansArabic_600SemiBold');
+  });
+
+  test('provides distinct adaptive palettes for light and dark modes', () => {
+    expect(lightColors.canvas).not.toBe(darkColors.canvas);
+    expect(lightColors.onCanvas).not.toBe(darkColors.onCanvas);
+    expect(darkColors.background).not.toBe(lightColors.background);
+    expect(colors).toBe(lightColors);
   });
 });

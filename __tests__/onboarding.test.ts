@@ -3,7 +3,7 @@ import {
   isCurrentQuestionAnswered,
   onboardingProgress,
   onboardingReducer,
-} from '../src/onboarding/onboarding';
+} from '../src/models/onboarding';
 
 function advance(
   state = createInitialOnboardingState(),
@@ -89,7 +89,9 @@ test('finishes questions and stores the daily plan', () => {
   ]);
   expect(atPlan.step).toBe('plan');
 
-  const withPlan = advance(atPlan, [{ type: 'SET_DAILY_MINUTES', minutes: 15 }]);
+  const withPlan = advance(atPlan, [
+    { type: 'SET_DAILY_MINUTES', minutes: 15 },
+  ]);
   expect(withPlan.profile.dailyMinutes).toBe(15);
 
   const atDua = advance(withPlan, [{ type: 'CONTINUE' }]);

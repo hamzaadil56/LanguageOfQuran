@@ -1,15 +1,28 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { StatusBar, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
-import { LOQ_FONT_ASSETS } from './src/design/fonts';
-import { colors } from './src/design/tokens';
-import { MissionGame } from './src/experience/MissionGame';
-import { OnboardingFlow } from './src/onboarding/OnboardingFlow';
+import { AppNavigator } from './src/app/AppNavigator';
+import { LOQ_FONT_ASSETS } from './src/shared/theme/fonts';
+import {
+  ThemeProvider,
+  useThemeStyles,
+} from './src/shared/theme/ThemeProvider';
+import type { AppTheme } from './src/shared/theme/ThemeProvider';
 
 function App() {
+  return (
+    <ThemeProvider>
+      <SafeAreaProvider>
+        <AppContent />
+      </SafeAreaProvider>
+    </ThemeProvider>
+  );
+}
+
+function AppContent() {
   const [fontsLoaded, fontError] = useFonts(LOQ_FONT_ASSETS);
-  const [onboarded, setOnboarded] = useState(false);
+  const { styles } = useThemeStyles(createStyles);
 
   if (!fontsLoaded && !fontError) {
     return (
@@ -20,28 +33,23 @@ function App() {
   }
 
   return (
-    <SafeAreaProvider>
-      <View style={styles.root}>
-        <StatusBar barStyle="light-content" />
-        {onboarded ? (
-          <MissionGame />
-        ) : (
-          <OnboardingFlow onComplete={() => setOnboarded(true)} />
-        )}
-      </View>
-    </SafeAreaProvider>
+    <View style={styles.root}>
+      <StatusBar barStyle="light-content" />
+      <AppNavigator />
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  loading: {
-    flex: 1,
-    backgroundColor: colors.primary,
-  },
-  root: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-});
+const createStyles = ({ colors }: AppTheme) =>
+  StyleSheet.create({
+    loading: {
+      flex: 1,
+      backgroundColor: colors.brand,
+    },
+    root: {
+      flex: 1,
+      backgroundColor: colors.background,
+    },
+  });
 
 export default App;

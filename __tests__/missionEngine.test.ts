@@ -1,4 +1,4 @@
-import { HURUF_AL_HIJJA_MISSION as mission } from '../src/content/missionCatalog';
+import { HURUF_AL_HIJJA_MISSION as mission } from '../src/data/missionCatalog';
 import {
   createInitialMissionState,
   getCurrentGateQuestion,
@@ -6,21 +6,16 @@ import {
   missionReducer,
   type MissionAction,
   type MissionState,
-} from '../src/domain/mission';
+} from '../src/models/mission';
 
 function apply(state: MissionState, action: MissionAction): MissionState {
   return missionReducer(state, action, mission);
 }
 
 function reachGate(): MissionState {
-  let state = apply(createInitialMissionState(mission), {
-    type: 'OPEN_STATION',
-    stationIndex: 0,
-  });
+  let state = createInitialMissionState(mission);
   state = apply(state, { type: 'COMPLETE_CONCEPT' });
-  state = apply(state, { type: 'OPEN_STATION', stationIndex: 1 });
-  state = apply(state, { type: 'COMPLETE_CONCEPT' });
-  return apply(state, { type: 'OPEN_STATION', stationIndex: 2 });
+  return apply(state, { type: 'COMPLETE_CONCEPT' });
 }
 
 function answerAllQuestions(
@@ -109,9 +104,7 @@ describe('Huruf al-Hijja mission content', () => {
     expect(harakat.practice).toHaveLength(2);
     expect(
       [...huruf.practice, ...harakat.practice].every(question =>
-        question.options.some(
-          option => option.id === question.correctOptionId,
-        ),
+        question.options.some(option => option.id === question.correctOptionId),
       ),
     ).toBe(true);
     expect(gate.passThreshold).toBe(0.8);
@@ -134,40 +127,30 @@ describe('Huruf al-Hijja mission content', () => {
 });
 
 describe('mission runtime state machine', () => {
-  test('starts on the journey map with the first topic available', () => {
-    let state = createInitialMissionState(mission);
-    expect(state.phase).toBe('map');
+  test('starts directly in the first concept lesson', () => {
+    const state = createInitialMissionState(mission);
+    expect(state.phase).toBe('concept');
+    expect(state.activeStationIndex).toBe(0);
     expect(state.stationStatuses).toEqual({
       huruf: 'available',
       harakat: 'locked',
       gate: 'locked',
     });
-    expect(apply(state, { type: 'OPEN_STATION', stationIndex: 1 })).toEqual(
-      state,
-    );
-
-    state = apply(state, { type: 'OPEN_STATION', stationIndex: 0 });
-    expect(state.phase).toBe('concept');
-    expect(apply(state, { type: 'EXIT_STATION' }).phase).toBe('map');
   });
 
-  test('completes concepts, awards XP, and unlocks the next station', () => {
-    let state = apply(createInitialMissionState(mission), {
-      type: 'OPEN_STATION',
-      stationIndex: 0,
-    });
+  test('flows directly through concepts and into the assessment', () => {
+    let state = createInitialMissionState(mission);
     state = apply(state, { type: 'COMPLETE_CONCEPT' });
 
-    expect(state.phase).toBe('map');
+    expect(state.phase).toBe('concept');
     expect(state.activeStationIndex).toBe(1);
     expect(state.stationStatuses.huruf).toBe('completed');
     expect(state.stationStatuses.harakat).toBe('available');
     expect(state.xp).toBe(10);
 
-    state = apply(state, { type: 'OPEN_STATION', stationIndex: 1 });
     state = apply(state, { type: 'COMPLETE_CONCEPT' });
 
-    expect(state.phase).toBe('map');
+    expect(state.phase).toBe('assessment');
     expect(state.activeStationIndex).toBe(2);
     expect(state.stationStatuses.harakat).toBe('completed');
     expect(state.stationStatuses.gate).toBe('available');

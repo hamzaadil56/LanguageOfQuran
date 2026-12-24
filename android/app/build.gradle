@@ -2,6 +2,22 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
 
+def expoProjectRoot = rootProject.projectDir.parentFile
+def expoCliPath = providers.exec {
+    workingDir(expoProjectRoot)
+    commandLine(
+        "node",
+        "--print",
+        "require.resolve('@expo/cli', { paths: [require('path').dirname(require.resolve('expo/package.json'))] })"
+    )
+}.standardOutput.asText.get().trim()
+def expoCliFile = file(expoCliPath)
+if (!expoCliFile.isFile()) {
+    throw new GradleException(
+        "Could not resolve the Expo CLI entry point. Run 'npm install' from ${expoProjectRoot} and try again."
+    )
+}
+
 /**
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
@@ -55,7 +71,7 @@ react {
     //
     // Added by install-expo-modules
     entryFile = file(["node", "-e", "require('expo/scripts/resolveAppEntry')", rootDir.getAbsoluteFile().getParentFile().getAbsolutePath(), "android", "absolute"].execute(null, rootDir).text.trim())
-    cliFile = new File(["node", "--print", "require.resolve('@expo/cli')"].execute(null, rootDir).text.trim())
+    cliFile = expoCliFile
     bundleCommand = "export:embed"
 }
 
