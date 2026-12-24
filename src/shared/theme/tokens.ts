@@ -68,12 +68,16 @@ export interface ThemeColors {
   canvasShadow: string;
   nodeCompletedFace: string;
   nodeCompletedSide: string;
+  nodeCompletedGlyph: string;
   nodeActiveFace: string;
   nodeActiveSide: string;
+  nodeActiveGlyph: string;
   nodeLockedFace: string;
   nodeLockedSide: string;
+  nodeLockedGlyph: string;
   nodeHighlight: string;
   nodeShadow: string;
+  nodeSheen: string;
   connectorCompleted: string;
   connectorLocked: string;
 }
@@ -119,15 +123,19 @@ export const lightColors: ThemeColors = {
   onCanvasMuted: '#667085',
   canvasBorder: '#D9D4C7',
   canvasShadow: '#6D5B3C',
-  nodeCompletedFace: '#FCA311',
-  nodeCompletedSide: '#B96C00',
-  nodeActiveFace: '#FFFFFF',
-  nodeActiveSide: '#D88F19',
-  nodeLockedFace: '#ECE7DC',
-  nodeLockedSide: '#C9C2B3',
+  nodeCompletedFace: '#78CA3D',
+  nodeCompletedSide: '#60A12F',
+  nodeCompletedGlyph: '#FFFFFF',
+  nodeActiveFace: '#53AEF0',
+  nodeActiveSide: '#428BC1',
+  nodeActiveGlyph: '#FFFFFF',
+  nodeLockedFace: '#D8D3C9',
+  nodeLockedSide: '#B6B0A5',
+  nodeLockedGlyph: '#77736B',
   nodeHighlight: alpha('#FFFFFF', 0.58),
   nodeShadow: alpha('#14213D', 0.24),
-  connectorCompleted: '#FCA311',
+  nodeSheen: alpha('#FFFFFF', 0.14),
+  connectorCompleted: '#67B836',
   connectorLocked: '#B9B2A4',
 };
 
@@ -172,15 +180,19 @@ export const darkColors: ThemeColors = {
   onCanvasMuted: '#9BAAC1',
   canvasBorder: '#263852',
   canvasShadow: '#020712',
-  nodeCompletedFace: '#FCA311',
-  nodeCompletedSide: '#9A5A00',
-  nodeActiveFace: '#F7F9FF',
-  nodeActiveSide: '#B8730B',
-  nodeLockedFace: '#1A2B46',
-  nodeLockedSide: '#0C182A',
+  nodeCompletedFace: '#78CA3D',
+  nodeCompletedSide: '#60A12F',
+  nodeCompletedGlyph: '#FFFFFF',
+  nodeActiveFace: '#53AEF0',
+  nodeActiveSide: '#428BC1',
+  nodeActiveGlyph: '#FFFFFF',
+  nodeLockedFace: '#2B3942',
+  nodeLockedSide: '#19242B',
+  nodeLockedGlyph: '#607680',
   nodeHighlight: alpha('#FFFFFF', 0.42),
   nodeShadow: '#01050D',
-  connectorCompleted: '#FCA311',
+  nodeSheen: alpha('#FFFFFF', 0.1),
+  connectorCompleted: '#62B440',
   connectorLocked: '#52657F',
 };
 

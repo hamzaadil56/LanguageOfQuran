@@ -16,13 +16,18 @@ import type {
   CourseMapViewModel,
   CoursePathStepViewModel,
 } from '../../viewmodels/course/useCourseMapViewModel';
-import { LevelNode, type LevelNodeStatus } from './LevelNode';
+import {
+  LEVEL_NODE_DEFAULT_SIZE,
+  LevelNode,
+  levelNodeDepthForSize,
+  type LevelNodeStatus,
+} from './LevelNode';
 
-const NODE_SIZE = 68;
-const NODE_SHELL_SIZE = NODE_SIZE + 8;
+const NODE_SIZE = LEVEL_NODE_DEFAULT_SIZE;
+const NODE_SHELL_SIZE = NODE_SIZE;
 const NODE_FACE_SIZE = NODE_SIZE;
-const NODE_DEPTH = 10;
-const NODE_TOP = 28;
+const NODE_DEPTH = levelNodeDepthForSize(NODE_SIZE);
+const NODE_TOP = 36;
 const ROW_HEIGHT = 116;
 const CONNECTOR_HEIGHT = 44;
 const CURVE_SEGMENTS = 22;
@@ -166,7 +171,7 @@ function PathStep({
       >
         <LevelNode
           status={nodeStatus}
-          icon={completed ? '✓' : locked ? '🔒' : step.icon}
+          icon={step.icon}
           size={NODE_SIZE}
           onPress={onOpen}
           disabled={!step.canOpen}

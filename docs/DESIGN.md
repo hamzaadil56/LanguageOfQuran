@@ -104,15 +104,16 @@ An 8-point scale with a 4px half step. Comfortable density with clear grouping o
 
 Varying radii: `8px` for inputs and chips, `12px` default, `16px` for selection and feature cards, `24px` for large cards. Soft, subtle shadows only.
 
-Learning-path buttons use a layered physical model: a soft ground shadow, an
-extruded side, a highlighted face, and a pressed state that moves toward the
-surface. Path connectors are smooth curved strokes; straight elbow connectors
-are not used.
+Learning-path buttons use a flat, physical 3D disc: a solid circular face and a
+same-diameter darker lower extrusion. There is no border, inner ring, pedestal
+overhang, or ground-shadow ellipse. A clipped diagonal sheen supplies the only
+surface highlight, and pressing moves the face down toward the base.
 
-`LevelNode` implements the shared lesson-button construction for completed,
-active, and locked states. The active state includes separate SVG arc segments
-for its progress indicator; these arcs are never approximated with rotated
-rectangular views.
+`LevelNode` implements the shared lesson-button construction for completed
+(green with a clipped diagonal sheen), active (solid blue), and locked (stone)
+states. No progress arcs or other decoration sit outside the 3D circle. Locked
+nodes use a monochrome vector padlock so the icon cannot fall back to a colored
+emoji.
 
 ## States & Interaction
 
