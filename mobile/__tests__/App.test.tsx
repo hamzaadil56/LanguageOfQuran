@@ -127,7 +127,6 @@ function completeOnboarding(tree: Renderer) {
   press(tree, 'plan-option-15');
   press(tree, 'plan-continue-button');
   press(tree, 'dua-continue-button');
-  press(tree, 'roadmap-start-button');
 }
 
 test('shows the splash screen on first launch', async () => {
@@ -162,11 +161,23 @@ test('completes onboarding and lands on the dynamic journey map', async () => {
     const tree = await renderApp();
 
     completeOnboarding(tree);
+
+    expect(
+      tree.root.findAllByProps({ testID: 'journey-roadmap-screen' }),
+    ).toHaveLength(0);
+    expect(
+      tree.root.findAllByProps({ testID: 'journey-map-loading' }).length +
+        tree.root.findAllByProps({ testID: 'journey-map-screen' }).length,
+    ).toBeGreaterThan(0);
+
     await flush();
 
     expect(
       tree.root.findByProps({ testID: 'journey-map-screen' }),
     ).toBeTruthy();
+    expect(
+      tree.root.findAllByProps({ testID: 'journey-roadmap-screen' }),
+    ).toHaveLength(0);
     expect(
       tree.root.findAllByProps({ children: 'زبانِ قرآن' }).length,
     ).toBeGreaterThan(0);
