@@ -162,6 +162,28 @@ test('renders an empty course with disabled dock', async () => {
   expect(disabledState(tree, 'start-next-lesson-button')).toBe(true);
 });
 
+test('renders an empty course when modules exist but no lessons are published', async () => {
+  mockFetchCoursePath.mockResolvedValue({
+    ...JOURNEY_PATH_FIXTURE,
+    modules: JOURNEY_PATH_FIXTURE.modules.map(module => ({
+      ...module,
+      topics: module.topics.map(topic => ({ ...topic, lessons: [] })),
+    })),
+    activeModuleId: null,
+    nextLessonId: null,
+    completedLessons: 0,
+    totalLessons: 0,
+  });
+  const { tree } = await renderPage();
+  await flush();
+
+  expect(tree.root.findByProps({ testID: 'journey-map-empty' })).toBeTruthy();
+  expect(
+    tree.root.findAllByProps({ testID: 'journey-step-l1' }),
+  ).toHaveLength(0);
+  expect(disabledState(tree, 'start-next-lesson-button')).toBe(true);
+});
+
 test('shows course complete when there is no next lesson', async () => {
   mockFetchCoursePath.mockResolvedValue({
     ...JOURNEY_PATH_FIXTURE,

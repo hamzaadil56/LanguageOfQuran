@@ -117,7 +117,7 @@ export function EngineLessonPage({
 
   let content: React.ReactNode = null;
 
-  if (loading && !session) {
+  if (loading) {
     content = (
       <View style={styles.centered} testID="engine-lesson-loading">
         <ActivityIndicator size="large" color={colors.brand} />
@@ -246,69 +246,71 @@ export function EngineLessonPage({
           key={`${currentItem.itemId}:${currentItem.attemptNumber}`}
           testID="engine-item-reveal"
         >
-          {currentItem.section ? (
-            <View style={styles.sectionRow}>
-              <Text style={styles.sectionIcon}>{currentItem.section.icon}</Text>
-              <Text style={styles.sectionTitle}>
-                {pickLocalized(currentItem.section.title)}
-              </Text>
-            </View>
-          ) : null}
-
-          <View style={styles.metaRow}>
-            <View style={styles.typeBadge}>
-              <Text style={styles.typeBadgeText}>
-                {ACTIVITY_LABELS[currentItem.activityType] ??
-                  currentItem.activityType}
-              </Text>
-            </View>
-            {currentItem.attemptNumber > 1 ? (
-              <View style={styles.attemptBadge}>
-                <Text style={styles.attemptBadgeText}>
-                  کوشش {toUrduDigits(currentItem.attemptNumber)}
+          <View style={styles.itemStack} testID="engine-item-stack">
+            {currentItem.section ? (
+              <View style={styles.sectionRow}>
+                <Text style={styles.sectionIcon}>{currentItem.section.icon}</Text>
+                <Text style={styles.sectionTitle}>
+                  {pickLocalized(currentItem.section.title)}
                 </Text>
               </View>
             ) : null}
-            <Text style={styles.metaText}>
-              مشکل: {toUrduDigits(currentItem.meta.difficulty)} / ۵
-            </Text>
-          </View>
 
-          <View style={styles.promptBlock}>
-            <Text style={styles.prompt} testID="engine-prompt">
-              {pickLocalized(currentItem.prompt)}
-            </Text>
-            {currentItem.instructions ? (
-              <Text style={styles.instructions}>
-                {pickLocalized(currentItem.instructions)}
+            <View style={styles.metaRow}>
+              <View style={styles.typeBadge} testID="engine-type-badge">
+                <Text style={styles.typeBadgeText}>
+                  {ACTIVITY_LABELS[currentItem.activityType] ??
+                    currentItem.activityType}
+                </Text>
+              </View>
+              {currentItem.attemptNumber > 1 ? (
+                <View style={styles.attemptBadge}>
+                  <Text style={styles.attemptBadgeText}>
+                    کوشش {toUrduDigits(currentItem.attemptNumber)}
+                  </Text>
+                </View>
+              ) : null}
+              <Text style={styles.metaText}>
+                مشکل: {toUrduDigits(currentItem.meta.difficulty)} / ۵
               </Text>
+            </View>
+
+            <View style={styles.promptBlock}>
+              <Text style={styles.prompt} testID="engine-prompt">
+                {pickLocalized(currentItem.prompt)}
+              </Text>
+              {currentItem.instructions ? (
+                <Text style={styles.instructions}>
+                  {pickLocalized(currentItem.instructions)}
+                </Text>
+              ) : null}
+            </View>
+
+            <View style={styles.activityCard}>
+              <ActivityRenderer
+                key={`${currentItem.itemId}:${currentItem.attemptNumber}`}
+                item={currentItem}
+                disabled={submitting || Boolean(attempt)}
+                onSubmit={response => {
+                  submit(response);
+                }}
+              />
+            </View>
+
+            {submitting && !attempt ? (
+              <View style={styles.statusRow}>
+                <ActivityIndicator size="small" color={colors.brand} />
+                <Text style={styles.metaText}>جواب جمع ہو رہا ہے…</Text>
+              </View>
+            ) : null}
+
+            {hint ? (
+              <View style={styles.hintCard} testID="engine-hint">
+                <Text style={styles.hintLabel}>💡 اشارہ</Text>
+                <Text style={styles.hintText}>{pickLocalized(hint)}</Text>
+              </View>
             ) : null}
           </View>
-
-          <View style={styles.activityCard}>
-            <ActivityRenderer
-              key={`${currentItem.itemId}:${currentItem.attemptNumber}`}
-              item={currentItem}
-              disabled={submitting || Boolean(attempt)}
-              onSubmit={response => {
-                submit(response);
-              }}
-            />
-          </View>
-
-          {submitting && !attempt ? (
-            <View style={styles.statusRow}>
-              <ActivityIndicator size="small" color={colors.brand} />
-              <Text style={styles.metaText}>جواب جمع ہو رہا ہے…</Text>
-            </View>
-          ) : null}
-
-          {hint ? (
-            <View style={styles.hintCard} testID="engine-hint">
-              <Text style={styles.hintLabel}>💡 اشارہ</Text>
-              <Text style={styles.hintText}>{pickLocalized(hint)}</Text>
-            </View>
-          ) : null}
         </HorizontalReveal>
 
         {error ? (
@@ -481,6 +483,9 @@ const createStyles = ({ colors }: AppTheme) =>
       paddingBottom: spacing[10],
       gap: spacing[4],
     },
+    itemStack: {
+      gap: spacing[4],
+    },
     centered: {
       flex: 1,
       alignItems: 'center',
@@ -529,7 +534,7 @@ const createStyles = ({ colors }: AppTheme) =>
       gap: spacing[2],
     },
     typeBadge: {
-      backgroundColor: colors.primary,
+      backgroundColor: colors.brand,
       borderRadius: radii.full,
       paddingHorizontal: spacing[3],
       paddingVertical: 4,

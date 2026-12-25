@@ -70,12 +70,12 @@ export function ResultCelebration({ result }: { result: LessonResult }) {
           </Text>
         </View>
         <View style={[styles.resultBadge, styles.resultBadgeGold]}>
-          <Text style={styles.resultBadgeText}>
+          <Text style={[styles.resultBadgeText, styles.resultBadgeGoldText]}>
             {toUrduDigits(result.correct)} / {toUrduDigits(result.total)} درست
           </Text>
         </View>
         <View style={[styles.resultBadge, styles.resultBadgeGold]}>
-          <Text style={styles.resultBadgeText}>
+          <Text style={[styles.resultBadgeText, styles.resultBadgeGoldText]}>
             +{toUrduDigits(result.xpEarned)} XP
           </Text>
         </View>
@@ -87,7 +87,7 @@ export function ResultCelebration({ result }: { result: LessonResult }) {
 const createStyles = ({ colors }: AppTheme) =>
   StyleSheet.create({
     resultHero: {
-      backgroundColor: colors.primary,
+      backgroundColor: colors.brand,
       borderRadius: radii.xl,
       padding: spacing[6],
       alignItems: 'center',
@@ -164,5 +164,8 @@ const createStyles = ({ colors }: AppTheme) =>
       fontSize: fontSize[12],
       lineHeight: arabicLineHeight(fontSize[12]),
       writingDirection: 'rtl',
+    },
+    resultBadgeGoldText: {
+      color: colors.onPrimary,
     },
   });

@@ -74,7 +74,7 @@ export function CourseMapPage({ profile, onOpenLesson }: CourseMapPageProps) {
     <View style={styles.screen} testID="journey-map-screen">
       <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
       <CoursePathHeader model={model} />
-      {model.chapters.length === 0 ? (
+      {model.chapters.length === 0 || model.totalLessons === 0 ? (
         <View style={styles.empty} testID="journey-map-empty">
           <Text style={styles.emptyText}>
             کورس میں ابھی کوئی ماڈیول شائع نہیں ہوا
