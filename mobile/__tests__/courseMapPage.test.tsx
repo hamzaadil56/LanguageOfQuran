@@ -5,7 +5,9 @@ import { ThemeProvider } from '../src/shared/theme/ThemeProvider';
 import { fetchCoursePath } from '../src/shared/api/engineApi';
 import { JOURNEY_PATH_FIXTURE } from './fixtures/journeyPath';
 
-jest.mock('../src/shared/api/engineApi', () => ({ fetchCoursePath: jest.fn() }));
+jest.mock('../src/shared/api/engineApi', () => ({
+  fetchCoursePath: jest.fn(),
+}));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -85,9 +87,7 @@ test('loads the backend course into header, chapters, banners and circles', asyn
     tree.root.findAllByProps({ children: 'زبانِ قرآن' }).length,
   ).toBeGreaterThan(0);
   expect(tree.root.findByProps({ testID: 'module-banner' })).toBeTruthy();
-  expect(
-    tree.root.findByProps({ testID: 'module-chapter-m1' }),
-  ).toBeTruthy();
+  expect(tree.root.findByProps({ testID: 'module-chapter-m1' })).toBeTruthy();
   expect(tree.root.findByProps({ testID: 'topic-banner-t1' })).toBeTruthy();
   expect(tree.root.findByProps({ testID: 'journey-step-l2' })).toBeTruthy();
   expect(tree.root.findByProps({ testID: 'lesson-action-dock' })).toBeTruthy();
@@ -98,6 +98,10 @@ test('loads the backend course into header, chapters, banners and circles', asyn
   press(tree, 'start-next-lesson-button');
   expect(onOpenLesson).toHaveBeenCalledTimes(2);
   expect(onOpenLesson).toHaveBeenLastCalledWith('l2', 'حرکات سیکھیں');
+
+  press(tree, 'topic-banner-t1-start');
+  expect(onOpenLesson).toHaveBeenCalledTimes(3);
+  expect(onOpenLesson).toHaveBeenLastCalledWith('l2', 'حرکات سیکھیں');
 });
 
 test('switches to an unlocked chapter and back', async () => {
@@ -107,9 +111,9 @@ test('switches to an unlocked chapter and back', async () => {
 
   press(tree, 'module-chapter-m2');
   expect(tree.root.findByProps({ testID: 'topic-banner-t3' })).toBeTruthy();
-  expect(
-    tree.root.findAllByProps({ testID: 'topic-banner-t1' }),
-  ).toHaveLength(0);
+  expect(tree.root.findAllByProps({ testID: 'topic-banner-t1' })).toHaveLength(
+    0,
+  );
   expect(
     tree.root.findAllByProps({ children: 'حرکات کا میدان' }).length,
   ).toBeGreaterThan(0);
@@ -117,9 +121,9 @@ test('switches to an unlocked chapter and back', async () => {
 
   press(tree, 'module-chapter-m1');
   expect(tree.root.findByProps({ testID: 'topic-banner-t1' })).toBeTruthy();
-  expect(
-    tree.root.findAllByProps({ testID: 'topic-banner-t3' }),
-  ).toHaveLength(0);
+  expect(tree.root.findAllByProps({ testID: 'topic-banner-t3' })).toHaveLength(
+    0,
+  );
 });
 
 test('shows an error and retries', async () => {
@@ -178,9 +182,9 @@ test('renders an empty course when modules exist but no lessons are published', 
   await flush();
 
   expect(tree.root.findByProps({ testID: 'journey-map-empty' })).toBeTruthy();
-  expect(
-    tree.root.findAllByProps({ testID: 'journey-step-l1' }),
-  ).toHaveLength(0);
+  expect(tree.root.findAllByProps({ testID: 'journey-step-l1' })).toHaveLength(
+    0,
+  );
   expect(disabledState(tree, 'start-next-lesson-button')).toBe(true);
 });
 
