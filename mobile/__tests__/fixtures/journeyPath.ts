@@ -1,0 +1,183 @@
+import type { CoursePathDTO } from '@loq/contracts';
+
+const t = (ur: string) => ({ ur });
+
+export const JOURNEY_PATH_FIXTURE: CoursePathDTO = {
+  learner: {
+    id: 'learner-1',
+    displayName: 'علی',
+    locale: 'ur',
+    xp: 120,
+    level: 2,
+  },
+  course: {
+    id: 'course-1',
+    title: t('زبانِ قرآن'),
+    subtitle: t('قرآن سمجھنے کا سفر'),
+    objective: t('قرآن کی زبان سمجھیں'),
+  },
+  modules: [
+    {
+      id: 'm1',
+      title: t('پہلا قدم'),
+      region: t('بنیاد'),
+      tagline: t('حروف اور حرکات'),
+      description: t('پہلا ماڈیول'),
+      symbol: 'ا',
+      status: 'in_progress',
+      topics: [
+        {
+          id: 't1',
+          title: t('حروف و حرکات'),
+          description: t('حروف سیکھیں'),
+          status: 'in_progress',
+          lessons: [
+            {
+              id: 'l1',
+              slug: 'l1',
+              title: t('حروف پہچانیں'),
+              summary: t('پہلا سبق'),
+              estimatedMinutes: 5,
+              xp: 20,
+              status: 'completed',
+              versionNumber: 1,
+              milestones: [
+                {
+                  id: 's1',
+                  key: 'explain',
+                  title: t('وضاحت'),
+                  icon: 'ا',
+                  kind: 'lesson',
+                  status: 'completed',
+                },
+              ],
+            },
+            {
+              id: 'l2',
+              slug: 'l2',
+              title: t('حرکات سیکھیں'),
+              summary: t('دوسرا سبق'),
+              estimatedMinutes: 6,
+              xp: 25,
+              status: 'available',
+              versionNumber: 1,
+              milestones: [
+                {
+                  id: 's2',
+                  key: 'practice',
+                  title: t('مشق'),
+                  icon: 'ب',
+                  kind: 'practice',
+                  status: 'available',
+                },
+              ],
+            },
+            {
+              id: 'l3',
+              slug: 'l3',
+              title: t('چھوٹا امتحان'),
+              summary: t('تیسرا سبق'),
+              estimatedMinutes: 4,
+              xp: 30,
+              status: 'locked',
+              versionNumber: 1,
+              milestones: [],
+            },
+          ],
+        },
+        {
+          id: 't2',
+          title: t('تلفظ اور شکلیں'),
+          description: t('تلفظ'),
+          status: 'locked',
+          lessons: [
+            {
+              id: 'l4',
+              slug: 'l4',
+              title: t('شکل ملائیں'),
+              summary: t('چوتھا سبق'),
+              estimatedMinutes: 5,
+              xp: 20,
+              status: 'locked',
+              versionNumber: 1,
+              milestones: [],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'm2',
+      title: t('حرکات کا میدان'),
+      region: t('سبز میدان'),
+      tagline: t('آواز'),
+      description: t('دوسرا ماڈیول'),
+      symbol: 'بَ',
+      status: 'completed',
+      topics: [
+        {
+          id: 't3',
+          title: t('زبر زیر پیش'),
+          description: t('حرکات'),
+          status: 'completed',
+          lessons: [
+            {
+              id: 'l5',
+              slug: 'l5',
+              title: t('زبر سیکھیں'),
+              summary: t('مکمل'),
+              estimatedMinutes: 5,
+              xp: 20,
+              status: 'completed',
+              versionNumber: 1,
+              milestones: [
+                {
+                  id: 's3',
+                  key: 'lesson',
+                  title: t('سبق'),
+                  icon: 'بَ',
+                  kind: 'lesson',
+                  status: 'completed',
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'm3',
+      title: t('الفاظ کی وادی'),
+      region: t('وادی'),
+      tagline: t('الفاظ'),
+      description: t('تیسرا ماڈیول'),
+      symbol: 'ک',
+      status: 'locked',
+      topics: [
+        {
+          id: 't4',
+          title: t('پہلے الفاظ'),
+          description: t('الفاظ'),
+          status: 'locked',
+          lessons: [
+            {
+              id: 'l6',
+              slug: 'l6',
+              title: t('الفاظ پہچانیں'),
+              summary: t('اگلا'),
+              estimatedMinutes: 5,
+              xp: 20,
+              status: 'locked',
+              versionNumber: null,
+              milestones: [],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  activeModuleId: 'm1',
+  nextLessonId: 'l2',
+  completedLessons: 2,
+  totalLessons: 6,
+};

@@ -1,0 +1,17 @@
+'use client';
+
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { getToken } from '@/lib/api';
+
+export default function Home() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace(getToken() ? '/overview' : '/login');
+  }, [router]);
+  return (
+    <div className="empty-state">
+      <div className="spinner" />
+    </div>
+  );
+}
