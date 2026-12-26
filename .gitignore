@@ -90,3 +90,6 @@ admin/.env
 admin/.env.local
 admin/AGENTS.md
 *.tsbuildinfo
+
+# Local agent tooling
+.opencode/
