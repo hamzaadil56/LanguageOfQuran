@@ -14,6 +14,8 @@ Model (models + data)
 Views never implement lesson rules or domain transitions. View models contain
 no JSX. Models contain no React Native UI code.
 
+> Paths in this document are relative to the `mobile/` workspace (the React Native app).
+
 ## Directory Map
 
 ```text

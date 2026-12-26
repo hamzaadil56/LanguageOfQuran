@@ -58,13 +58,13 @@ yarn-error.log
 
 # Ruby / CocoaPods
 **/Pods/
-/vendor/bundle/
+**/vendor/bundle/
 
 # Temporary files created by Metro to check the health of the file watcher
 .metro-health-check*
 
 # testing
-/coverage
+coverage/
 
 # Yarn
 .yarn/*
@@ -78,3 +78,15 @@ yarn-error.log
 .expo
 dist/
 web-build/
+
+# Learning Content Engine (server + admin portal)
+.next/
+**/.next/
+server/uploads/
+server/uploads-test/
+.env
+server/.env
+admin/.env
+admin/.env.local
+admin/AGENTS.md
+*.tsbuildinfo
