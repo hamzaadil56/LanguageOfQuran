@@ -1,5 +1,12 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { notifyManager } from '@tanstack/react-query';
+
+beforeAll(() => {
+  notifyManager.setScheduler(callback => {
+    Promise.resolve().then(callback);
+  });
+});
 
 jest.mock('expo-audio', () => ({
   useAudioPlayer: () => ({
@@ -31,6 +38,8 @@ import {
   requestLessonHint,
   fetchLessonSession,
 } from '../src/shared/api/engineApi';
+import { useAppStore } from '../src/stores/appStore';
+import { useOnboardingStore } from '../src/stores/onboardingStore';
 import { JOURNEY_PATH_FIXTURE } from './fixtures/journeyPath';
 
 jest.mock('../src/shared/api/engineApi', () => ({
@@ -55,6 +64,11 @@ type Renderer = ReactTestRenderer.ReactTestRenderer;
 
 let activeTree: Renderer | undefined;
 
+beforeEach(() => {
+  useAppStore.getState().reset();
+  useOnboardingStore.getState().reset();
+});
+
 afterEach(() => {
   ReactTestRenderer.act(() => {
     activeTree?.unmount();
@@ -72,7 +86,7 @@ async function renderApp(): Promise<Renderer> {
 
 async function flush() {
   await ReactTestRenderer.act(async () => {
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 10; i += 1) {
       await Promise.resolve();
     }
   });
@@ -181,12 +195,8 @@ test('completes onboarding and lands on the dynamic journey map', async () => {
     expect(
       tree.root.findAllByProps({ children: 'زبانِ قرآن' }).length,
     ).toBeGreaterThan(0);
-    expect(
-      tree.root.findByProps({ testID: 'topic-banner-t1' }),
-    ).toBeTruthy();
-    expect(
-      tree.root.findByProps({ testID: 'journey-step-l2' }),
-    ).toBeTruthy();
+    expect(tree.root.findByProps({ testID: 'topic-banner-t1' })).toBeTruthy();
+    expect(tree.root.findByProps({ testID: 'journey-step-l2' })).toBeTruthy();
     const startButton = tree.root
       .findAllByProps({ testID: 'start-next-lesson-button' })
       .find(node => node.props.accessibilityState);

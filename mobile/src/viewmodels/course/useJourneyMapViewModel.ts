@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { CoursePathDTO } from '@loq/contracts';
 import {
   buildJourneyMap,
@@ -8,6 +9,7 @@ import type { OnboardingProfile } from '../../models/onboarding';
 import { describeEngineError } from '../../shared/api/client';
 import { DEFAULT_ENGINE_COURSE_SLUG } from '../../shared/api/config';
 import { fetchCoursePath } from '../../shared/api/engineApi';
+import { queryKeys } from '../../shared/query/queryClient';
 
 export type JourneyLoadStatus = 'loading' | 'ready' | 'error';
 
@@ -22,46 +24,35 @@ export interface JourneyMapViewModel {
 export function useJourneyMapViewModel(
   profile: OnboardingProfile | null,
 ): JourneyMapViewModel {
-  const [status, setStatus] = useState<JourneyLoadStatus>('loading');
-  const [path, setPath] = useState<CoursePathDTO | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
-  const activeRef = useRef(true);
-  const requestSeq = useRef(0);
   const displayName = profile?.name?.trim() || undefined;
 
-  const load = useCallback(async () => {
-    const seq = requestSeq.current + 1;
-    requestSeq.current = seq;
-    const isCurrent = () => activeRef.current && requestSeq.current === seq;
-    setStatus('loading');
-    setError(null);
-    try {
-      const result = await fetchCoursePath(DEFAULT_ENGINE_COURSE_SLUG, {
+  const courseQuery = useQuery({
+    queryKey: queryKeys.coursePath(
+      DEFAULT_ENGINE_COURSE_SLUG,
+      displayName,
+      'ur',
+    ),
+    queryFn: () =>
+      fetchCoursePath(DEFAULT_ENGINE_COURSE_SLUG, {
         displayName,
         locale: 'ur',
-      });
-      if (!isCurrent()) {
-        return;
-      }
-      setPath(result);
-      setStatus('ready');
-    } catch (err) {
-      if (!isCurrent()) {
-        return;
-      }
-      setError(describeEngineError(err));
-      setStatus('error');
-    }
-  }, [displayName]);
+      }),
+    staleTime: 0,
+  });
 
-  useEffect(() => {
-    activeRef.current = true;
-    load();
-    return () => {
-      activeRef.current = false;
-    };
-  }, [load]);
+  const path: CoursePathDTO | null = courseQuery.data ?? null;
+
+  let status: JourneyLoadStatus = 'loading';
+  if (path) {
+    status = 'ready';
+  } else if (courseQuery.isError && !courseQuery.isFetching) {
+    status = 'error';
+  }
+
+  const error = courseQuery.isError
+    ? describeEngineError(courseQuery.error)
+    : null;
 
   const selectModule = useCallback(
     (moduleId: string) => {
@@ -88,9 +79,10 @@ export function useJourneyMapViewModel(
     [path, selectedModuleId, displayName],
   );
 
+  const { refetch } = courseQuery;
   const reload = useCallback(() => {
-    load();
-  }, [load]);
+    refetch().catch(() => undefined);
+  }, [refetch]);
 
   return {
     status,
