@@ -235,6 +235,53 @@ describe('portal file API', () => {
     expect(await missing.json()).toEqual({ error: 'Screen "missing" was not found.' });
   });
 
+  it('rejects manifest folders whose manifest id does not match the folder name', async () => {
+    await writeFile(
+      path.join(repoRoot, 'portal/src/screens/frames/a/manifest.json'),
+      JSON.stringify({
+        id: 'other',
+        title: 'A',
+        group: 'new',
+        description: 'Test screen.',
+        source: null,
+        hotspots: [{ id: 'go', label: 'Go' }],
+      }),
+    );
+    const response = await putFlow('demo', demoFlow);
+    expect(response.status).toBe(500);
+    const body = await response.json();
+    expect(body.error).toContain('"other"');
+    expect(body.error).toContain('"a"');
+    expect(await readdir(path.join(repoRoot, 'portal/src/flows'))).toEqual([]);
+  });
+
+  it('rejects stored request files that violate the stored schema', async () => {
+    const requestsDir = path.join(repoRoot, 'design/requests');
+    const stored = {
+      id: 'req-bad-1',
+      title: 'T',
+      requirements: 'R',
+      references: [],
+      flowId: null,
+      attachTo: null,
+      createdAt: '2026-12-27T00:00:00.000Z',
+      status: 'pending',
+    };
+    const filePath = path.join(requestsDir, 'req-bad-1.json');
+    await writeFile(filePath, JSON.stringify({ ...stored, createdAt: 'not-a-date' }));
+    const badDate = await fetch(`${base}/api/requests`);
+    expect(badDate.status).toBe(500);
+    expect((await badDate.json()).error).toContain('createdAt');
+
+    await writeFile(filePath, JSON.stringify({
+      ...stored,
+      attachTo: { screenId: 'a', hotspotId: 'go' },
+    }));
+    const badAttach = await fetch(`${base}/api/requests`);
+    expect(badAttach.status).toBe(500);
+    expect((await badAttach.json()).error).toContain('flowId');
+  });
+
   it('returns 400 for invalid JSON bodies and forwards non-API requests', async () => {
     const badFlow = await fetch(`${base}/api/flows/demo`, {
       method: 'PUT',

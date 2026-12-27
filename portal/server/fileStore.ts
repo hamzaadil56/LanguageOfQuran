@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   ID_RE,
@@ -48,6 +48,19 @@ function formatIssues(issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; 
       return location ? `${location}: ${issue.message}` : issue.message;
     })
     .join('; ');
+}
+
+async function writeFileAtomic(target: string, contents: string): Promise<void> {
+  const dir = path.dirname(target);
+  await mkdir(dir, { recursive: true });
+  const tempPath = path.join(dir, `.${path.basename(target)}.${randomUUID()}.tmp`);
+  try {
+    await writeFile(tempPath, contents, 'utf8');
+    await rename(tempPath, target);
+  } catch (error) {
+    await unlink(tempPath).catch(() => undefined);
+    throw error;
+  }
 }
 
 export function assertSafeId(id: unknown, label: string): asserts id is string {
@@ -118,6 +131,9 @@ export function createFileStore(repoRoot: string): FileStore {
           `Invalid manifest for screen folder "${entry.name}": ${formatIssues(parsed.error.issues)}`,
         );
       }
+      if (parsed.data.id !== entry.name) {
+        throw new Error(`Manifest id "${parsed.data.id}" does not match screen folder "${entry.name}".`);
+      }
       manifests[parsed.data.id] = parsed.data;
     }
     return manifests;
@@ -166,11 +182,9 @@ export function createFileStore(repoRoot: string): FileStore {
     if (errors.length > 0) {
       throw new ValidationError(errors.join(' '));
     }
-    await mkdir(flowsDir, { recursive: true });
-    await writeFile(
+    await writeFileAtomic(
       path.join(flowsDir, `${parsed.data.id}.json`),
       `${JSON.stringify(parsed.data, null, 2)}\n`,
-      'utf8',
     );
     return parsed.data;
   }
@@ -223,11 +237,9 @@ export function createFileStore(repoRoot: string): FileStore {
       throw new ValidationError(formatIssues(validated.error.issues));
     }
     assertSafeId(validated.data.id, 'request id');
-    await mkdir(requestsDir, { recursive: true });
-    await writeFile(
+    await writeFileAtomic(
       path.join(requestsDir, `${validated.data.id}.json`),
       `${JSON.stringify(validated.data, null, 2)}\n`,
-      'utf8',
     );
     return validated.data;
   }
@@ -286,8 +298,7 @@ export function createFileStore(repoRoot: string): FileStore {
     ].join('\n');
 
     const targetDir = path.join(handoffsDir, screenId);
-    await mkdir(targetDir, { recursive: true });
-    await writeFile(path.join(targetDir, 'HANDOFF.md'), markdown, 'utf8');
+    await writeFileAtomic(path.join(targetDir, 'HANDOFF.md'), markdown);
     return { path: `design/handoffs/${screenId}/HANDOFF.md` };
   }
 

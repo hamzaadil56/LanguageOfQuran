@@ -24,7 +24,7 @@ export function ProgressHeader({
             data-hotspot={backHotspot}
             onClick={onBack}
             aria-label="واپس جائیں"
-            className="flex size-10 shrink-0 items-center justify-center rounded-md bg-on-primary-subtle text-on-primary transition active:bg-on-primary-border"
+            className="flex size-11 shrink-0 items-center justify-center rounded-md bg-on-primary-subtle text-on-primary transition active:bg-on-primary-border"
           >
             <svg
               width="20"
@@ -41,7 +41,7 @@ export function ProgressHeader({
             </svg>
           </button>
         ) : (
-          <span aria-hidden="true" className="size-10 shrink-0" />
+          <span aria-hidden="true" className="size-11 shrink-0" />
         )}
         <h2 className="min-w-0 flex-1 font-arabic text-20 font-bold leading-arabic text-on-primary">{title}</h2>
         <span className="shrink-0 font-arabic-label text-12 font-semibold leading-body text-on-primary-muted">

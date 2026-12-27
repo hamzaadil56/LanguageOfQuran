@@ -26,7 +26,16 @@ export default function FlowCanvasPage() {
   const [loadState, setLoadState] = useState<LoadState>({ status: 'loading' });
   const [flow, setFlow] = useState<FlowDefinition | null>(null);
   const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
-  const latestSave = useRef(0);
+  const pendingSave = useRef<FlowDefinition | null>(null);
+  const saving = useRef(false);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -47,20 +56,35 @@ export default function FlowCanvasPage() {
     };
   }, [flowId]);
 
+  async function flushSaves() {
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      while (pendingSave.current) {
+        const next = pendingSave.current;
+        pendingSave.current = null;
+        try {
+          await saveFlow(next);
+          if (!mounted.current) return;
+          if (!pendingSave.current) setSaveState({ status: 'saved' });
+        } catch (error) {
+          if (!mounted.current) return;
+          if (!pendingSave.current) {
+            setSaveState({ status: 'error', message: `Could not save flow: ${describeError(error)}` });
+            return;
+          }
+        }
+      }
+    } finally {
+      saving.current = false;
+    }
+  }
+
   function handleChange(next: FlowDefinition) {
     setFlow(next);
-    const saveId = latestSave.current + 1;
-    latestSave.current = saveId;
+    pendingSave.current = next;
     setSaveState({ status: 'saving' });
-    saveFlow(next)
-      .then(() => {
-        if (latestSave.current === saveId) setSaveState({ status: 'saved' });
-      })
-      .catch((error: unknown) => {
-        if (latestSave.current === saveId) {
-          setSaveState({ status: 'error', message: `Could not save flow: ${describeError(error)}` });
-        }
-      });
+    void flushSaves();
   }
 
   if (loadState.status === 'loading') {
@@ -71,7 +95,7 @@ export default function FlowCanvasPage() {
     return (
       <div className="flex flex-col gap-4">
         <p role="alert" className="font-sans text-14 text-red-900">{loadState.message}</p>
-        <Link to="/flows" className="font-sans text-14 font-semibold text-on-canvas underline">
+        <Link to="/flows" className="inline-flex min-h-11 items-center font-sans text-14 font-semibold text-on-canvas underline">
           Back to flows
         </Link>
       </div>
@@ -83,7 +107,7 @@ export default function FlowCanvasPage() {
       <div className="flex flex-col gap-4">
         <h1 className="font-sans text-24 font-bold leading-body text-on-canvas">Flow not found</h1>
         <p className="font-sans text-14 text-on-canvas-muted">No flow matches “{flowId}”.</p>
-        <Link to="/flows" className="font-sans text-14 font-semibold text-on-canvas underline">
+        <Link to="/flows" className="inline-flex min-h-11 items-center font-sans text-14 font-semibold text-on-canvas underline">
           Back to flows
         </Link>
       </div>

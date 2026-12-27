@@ -42,29 +42,35 @@ const attachToSchema = z.object({
   hotspotId: z.string().min(1),
 });
 
-export const designRequestSchema = z.object({
-  id: z.string().regex(REQUEST_ID_RE),
-  title: z.string().min(1),
-  requirements: z.string().min(1),
+const requestBaseFields = {
+  title: z.string().trim().min(1),
+  requirements: z.string().trim().min(1),
   references: z.array(idSchema),
   flowId: z.string().nullable(),
   attachTo: attachToSchema.nullable(),
-  createdAt: z.string().min(1),
-  status: z.enum(['pending', 'in_progress', 'done']),
-});
+};
+
+const attachRequiresFlowIssue = { message: 'Attach point requires a flow', path: ['flowId'] };
+const attachRequiresFlow = (data: { flowId: string | null; attachTo: unknown }) =>
+  data.attachTo === null || data.flowId !== null;
+
+export const designRequestSchema = z
+  .object({
+    id: z.string().regex(REQUEST_ID_RE),
+    ...requestBaseFields,
+    createdAt: z.iso.datetime(),
+    status: z.enum(['pending', 'in_progress', 'done']),
+  })
+  .refine(attachRequiresFlow, attachRequiresFlowIssue);
 
 export const createDesignRequestSchema = z
   .object({
-    title: z.string().trim().min(1),
-    requirements: z.string().trim().min(1),
-    references: z.array(idSchema).default([]),
-    flowId: z.string().nullable().default(null),
-    attachTo: attachToSchema.nullable().default(null),
+    ...requestBaseFields,
+    references: requestBaseFields.references.default([]),
+    flowId: requestBaseFields.flowId.default(null),
+    attachTo: requestBaseFields.attachTo.default(null),
   })
-  .refine((data) => data.attachTo === null || data.flowId !== null, {
-    message: 'Attach point requires a flow',
-    path: ['flowId'],
-  });
+  .refine(attachRequiresFlow, attachRequiresFlowIssue);
 
 export type ScreenManifest = z.infer<typeof screenManifestSchema>;
 export type FlowEdge = z.infer<typeof flowEdgeSchema>;

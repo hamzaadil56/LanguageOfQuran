@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ZodError } from 'zod';
 import { createRequest, listFlows, listRequests } from '../lib/api';
@@ -16,13 +16,13 @@ type LoadState<T> =
   | { status: 'error'; message: string }
   | { status: 'ready'; data: T };
 
-interface Option {
-  value: string;
-  label: string;
-}
-
 const TITLE_REQUIRED = 'Title and requirements are required.';
 const ATTACH_INCOMPLETE = 'Choose a flow, source screen, and hotspot together, or leave all attach fields empty';
+const INVALID_SELECTION = 'Check the selected references, flow, and hotspot.';
+const COPY_SUCCESS = 'Agent prompt copied to clipboard.';
+const COPY_UNAVAILABLE = 'Could not copy prompt: clipboard is not available.';
+const COPY_FAILED = 'Could not copy prompt: clipboard write failed.';
+const COPY_RESET_MS = 2000;
 
 const STATUS_LABELS: Record<DesignRequest['status'], string> = {
   pending: 'Pending',
@@ -47,12 +47,6 @@ function parseRefs(value: string | null): string[] {
   return [...new Set(refs)];
 }
 
-function withCurrentOption(options: Option[], current: string): Option[] {
-  return current && !options.some(option => option.value === current)
-    ? [...options, { value: current, label: current }]
-    : options;
-}
-
 function formatDate(value: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
@@ -70,10 +64,20 @@ export default function RequestsPage() {
   const [searchParams] = useSearchParams();
   const [title, setTitle] = useState('');
   const [requirements, setRequirements] = useState('');
-  const [references, setReferences] = useState<string[]>(() => parseRefs(searchParams.get('refs')));
+  const [references, setReferences] = useState<string[]>(() =>
+    parseRefs(searchParams.get('refs')).filter(ref => screenById.has(ref)),
+  );
   const [flowId, setFlowId] = useState(() => searchParams.get('flow') ?? '');
-  const [attachFrom, setAttachFrom] = useState(() => searchParams.get('from') ?? '');
-  const [attachHotspot, setAttachHotspot] = useState(() => searchParams.get('hotspot') ?? '');
+  const [attachFrom, setAttachFrom] = useState(() => {
+    const value = searchParams.get('from') ?? '';
+    return screenById.has(value) ? value : '';
+  });
+  const [attachHotspot, setAttachHotspot] = useState(() => {
+    const screenId = searchParams.get('from') ?? '';
+    const value = searchParams.get('hotspot') ?? '';
+    if (!screenById.has(screenId)) return '';
+    return screenById.get(screenId)?.hotspots.some(hotspot => hotspot.id === value) ? value : '';
+  });
 
   const [flowsState, setFlowsState] = useState<LoadState<FlowDefinition[]>>({ status: 'loading' });
   const [requestsState, setRequestsState] = useState<LoadState<DesignRequest[]>>({ status: 'loading' });
@@ -81,6 +85,25 @@ export default function RequestsPage() {
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState<string | null>(null);
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mounted = useRef(true);
+  const requestsLoadId = useRef(0);
+
+  const clearCopyTimer = useCallback(() => {
+    if (copyTimer.current !== null) {
+      clearTimeout(copyTimer.current);
+      copyTimer.current = null;
+    }
+  }, []);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      clearCopyTimer();
+    };
+  }, [clearCopyTimer]);
 
   const loadFlows = useCallback(() => {
     setFlowsState({ status: 'loading' });
@@ -92,12 +115,18 @@ export default function RequestsPage() {
   }, []);
 
   const loadRequests = useCallback(() => {
+    const loadId = requestsLoadId.current + 1;
+    requestsLoadId.current = loadId;
     setRequestsState({ status: 'loading' });
     return listRequests()
-      .then(data => setRequestsState({ status: 'ready', data }))
-      .catch((error: unknown) =>
-        setRequestsState({ status: 'error', message: `Could not load requests: ${describeError(error)}` }),
-      );
+      .then(data => {
+        if (requestsLoadId.current === loadId) setRequestsState({ status: 'ready', data });
+      })
+      .catch((error: unknown) => {
+        if (requestsLoadId.current === loadId) {
+          setRequestsState({ status: 'error', message: `Could not load requests: ${describeError(error)}` });
+        }
+      });
   }, []);
 
   const refresh = useCallback(() => {
@@ -109,26 +138,40 @@ export default function RequestsPage() {
     refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    if (flowsState.status !== 'ready') return;
+    const matchedFlow = flowId ? flowsState.data.find(flow => flow.id === flowId) : undefined;
+    if (flowId && !matchedFlow) {
+      setFlowId('');
+      return;
+    }
+    const fromAllowed = attachFrom === ''
+      ? true
+      : matchedFlow
+        ? matchedFlow.screenIds.includes(attachFrom) && screenById.has(attachFrom)
+        : screenById.has(attachFrom);
+    if (!fromAllowed) {
+      setAttachFrom('');
+      setAttachHotspot('');
+      return;
+    }
+    if (attachHotspot) {
+      const hotspots = screenById.get(attachFrom)?.hotspots ?? [];
+      if (!hotspots.some(hotspot => hotspot.id === attachHotspot)) setAttachHotspot('');
+    }
+  }, [flowsState, flowId, attachFrom, attachHotspot, screenById]);
+
   const flows = flowsState.status === 'ready' ? flowsState.data : [];
   const selectedFlow = flows.find(flow => flow.id === flowId);
 
-  const flowOptions = withCurrentOption(
-    flows.map(flow => ({ value: flow.id, label: flow.name })),
-    flowId,
-  );
-  const sourceOptions = withCurrentOption(
-    flowId
-      ? (selectedFlow?.screenIds ?? []).map(id => ({ value: id, label: screenById.get(id)?.title ?? id }))
-      : screens.map(entry => ({ value: entry.manifest.id, label: entry.manifest.title })),
-    attachFrom,
-  );
-  const hotspotOptions = withCurrentOption(
-    (screenById.get(attachFrom)?.hotspots ?? []).map(hotspot => ({
-      value: hotspot.id,
-      label: `${hotspot.label} (${hotspot.id})`,
-    })),
-    attachHotspot,
-  );
+  const flowOptions = flows.map(flow => ({ value: flow.id, label: flow.name }));
+  const sourceOptions = flowId
+    ? (selectedFlow?.screenIds ?? []).map(id => ({ value: id, label: screenById.get(id)?.title ?? id }))
+    : screens.map(entry => ({ value: entry.manifest.id, label: entry.manifest.title }));
+  const hotspotOptions = (screenById.get(attachFrom)?.hotspots ?? []).map(hotspot => ({
+    value: hotspot.id,
+    label: `${hotspot.label} (${hotspot.id})`,
+  }));
 
   const groups = (Object.keys(SCREEN_GROUP_LABELS) as ScreenManifest['group'][]).map(group => ({
     group,
@@ -162,8 +205,24 @@ export default function RequestsPage() {
       setFormError(TITLE_REQUIRED);
       return;
     }
-    const attachComplete = Boolean(flowId && attachFrom && attachHotspot);
-    if ((attachFrom || attachHotspot) && !attachComplete) {
+    const normalizedReferences = references.filter(ref => screenById.has(ref));
+    const loadedFlows = flowsState.status === 'ready' ? flowsState.data : null;
+    const normalizedFlowId = loadedFlows
+      ? (flowId && loadedFlows.some(flow => flow.id === flowId) ? flowId : '')
+      : flowId;
+    const flowScreenIds = loadedFlows && normalizedFlowId
+      ? loadedFlows.find(flow => flow.id === normalizedFlowId)?.screenIds ?? null
+      : null;
+    const normalizedAttachFrom =
+      attachFrom && screenById.has(attachFrom) && (!flowScreenIds || flowScreenIds.includes(attachFrom))
+        ? attachFrom
+        : '';
+    const normalizedAttachHotspot =
+      normalizedAttachFrom && screenById.get(normalizedAttachFrom)?.hotspots.some(hotspot => hotspot.id === attachHotspot)
+        ? attachHotspot
+        : '';
+    const attachComplete = Boolean(normalizedFlowId && normalizedAttachFrom && normalizedAttachHotspot);
+    if ((normalizedAttachFrom || normalizedAttachHotspot) && !attachComplete) {
       setStatusMessage(null);
       setFormError(ATTACH_INCOMPLETE);
       return;
@@ -172,14 +231,14 @@ export default function RequestsPage() {
     const payload = {
       title: trimmedTitle,
       requirements: trimmedRequirements,
-      references,
-      flowId: flowId || null,
-      attachTo: attachComplete ? { screenId: attachFrom, hotspotId: attachHotspot } : null,
+      references: normalizedReferences,
+      flowId: normalizedFlowId || null,
+      attachTo: attachComplete ? { screenId: normalizedAttachFrom, hotspotId: normalizedAttachHotspot } : null,
     };
     const parsed = createDesignRequestSchema.safeParse(payload);
     if (!parsed.success) {
       setStatusMessage(null);
-      setFormError(parsed.error.issues[0]?.message ?? 'Check the request fields.');
+      setFormError(INVALID_SELECTION);
       return;
     }
 
@@ -188,28 +247,46 @@ export default function RequestsPage() {
     setSaving(true);
     try {
       const request = await createRequest(payload);
+      if (!mounted.current) return;
+      requestsLoadId.current += 1;
       setRequestsState(current => ({
         status: 'ready',
-        data: [request, ...(current.status === 'ready' ? current.data : [])],
+        data: [
+          request,
+          ...(current.status === 'ready' ? current.data.filter(item => item.id !== request.id) : []),
+        ],
       }));
       setTitle('');
       setRequirements('');
       setStatusMessage('Request saved.');
     } catch (error: unknown) {
-      setFormError(`Could not save request: ${describeError(error)}`);
+      if (mounted.current) setFormError(`Could not save request: ${describeError(error)}`);
     } finally {
-      setSaving(false);
+      if (mounted.current) setSaving(false);
     }
   }
 
   async function copyPrompt(request: DesignRequest) {
-    if (!navigator.clipboard) return;
-    try {
-      await navigator.clipboard.writeText(buildAgentPrompt(request));
-      setCopiedId(request.id);
-    } catch {
-      setCopiedId(null);
+    clearCopyTimer();
+    setCopiedId(null);
+    setCopyError(null);
+    const clipboard = typeof navigator === 'undefined' ? undefined : navigator.clipboard;
+    if (!clipboard || typeof clipboard.writeText !== 'function') {
+      setCopyError(COPY_UNAVAILABLE);
+      return;
     }
+    try {
+      await clipboard.writeText(buildAgentPrompt(request));
+    } catch {
+      if (mounted.current) setCopyError(COPY_FAILED);
+      return;
+    }
+    if (!mounted.current) return;
+    setCopiedId(request.id);
+    copyTimer.current = setTimeout(() => {
+      copyTimer.current = null;
+      setCopiedId(null);
+    }, COPY_RESET_MS);
   }
 
   return (
@@ -370,6 +447,13 @@ export default function RequestsPage() {
           <h2 id="requests-heading" className="font-sans text-18 font-semibold leading-body text-on-canvas">
             Design requests
           </h2>
+
+          <div role="status" aria-live="polite" className="font-sans text-14 font-semibold text-on-canvas">
+            {copiedId ? COPY_SUCCESS : null}
+          </div>
+          {copyError ? (
+            <p role="alert" className="font-sans text-14 font-semibold text-red-900">{copyError}</p>
+          ) : null}
 
           {requestsState.status === 'loading' ? (
             <p className="font-sans text-14 text-on-canvas-muted">Loading requests…</p>

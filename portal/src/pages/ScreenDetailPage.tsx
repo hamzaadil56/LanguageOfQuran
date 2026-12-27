@@ -40,7 +40,7 @@ export default function ScreenDetailPage() {
       <div className="flex flex-col gap-4">
         <h1 className="font-sans text-24 font-bold leading-body text-on-canvas">Screen not found</h1>
         <p className="font-sans text-14 text-on-canvas-muted">No screen matches “{screenId}”.</p>
-        <Link to="/" className="font-sans text-14 font-semibold text-on-canvas underline">
+        <Link to="/" className="inline-flex min-h-11 items-center font-sans text-14 font-semibold text-on-canvas underline">
           Back to screens
         </Link>
       </div>
@@ -74,9 +74,14 @@ export default function ScreenDetailPage() {
         >
           {theme === 'light' ? 'Dark preview' : 'Light preview'}
         </button>
-        <PhoneFrame theme={theme} label={`${title} preview`}>
-          <Component onHotspot={() => undefined} />
-        </PhoneFrame>
+        <div inert>
+          <PhoneFrame theme={theme} label={`${title} preview`}>
+            <Component onHotspot={() => undefined} />
+          </PhoneFrame>
+        </div>
+        <p className="font-sans text-12 leading-body text-on-canvas-muted">
+          Preview is read-only. Open a flow in Play mode to test hotspots.
+        </p>
       </section>
 
       <div className="flex min-w-0 flex-1 flex-col gap-6">
@@ -125,7 +130,7 @@ export default function ScreenDetailPage() {
         <section aria-labelledby="flows-heading" className="flex flex-col gap-2">
           <h2 id="flows-heading" className="font-sans text-16 font-semibold text-on-canvas">Flows</h2>
           {flowsError ? (
-            <p className="font-sans text-14 text-on-canvas-muted">Could not load flows.</p>
+            <p role="alert" className="font-sans text-14 font-semibold text-red-900">Could not load flows.</p>
           ) : containingFlows.length === 0 ? (
             <p className="font-sans text-14 text-on-canvas-muted">No flows include this screen.</p>
           ) : (

@@ -46,7 +46,7 @@ export default function FlowPlayPage() {
     return (
       <div className="flex flex-col gap-4">
         <p role="alert" className="font-sans text-14 font-semibold text-red-900">{loadState.message}</p>
-        <Link to="/flows" className="font-sans text-14 font-semibold text-on-canvas underline">
+        <Link to="/flows" className="inline-flex min-h-11 items-center font-sans text-14 font-semibold text-on-canvas underline">
           Back to flows
         </Link>
       </div>
@@ -58,7 +58,7 @@ export default function FlowPlayPage() {
       <div className="flex flex-col gap-4">
         <h1 className="font-sans text-24 font-bold leading-body text-on-canvas">Flow not found</h1>
         <p className="font-sans text-14 text-on-canvas-muted">No flow matches “{flowId}”.</p>
-        <Link to="/flows" className="font-sans text-14 font-semibold text-on-canvas underline">
+        <Link to="/flows" className="inline-flex min-h-11 items-center font-sans text-14 font-semibold text-on-canvas underline">
           Back to flows
         </Link>
       </div>
@@ -66,6 +66,25 @@ export default function FlowPlayPage() {
   }
 
   const flow = loadState.flow;
+
+  if (screenParam !== null && !(flow.screenIds.includes(screenParam) && Object.hasOwn(screens, screenParam))) {
+    return (
+      <div className="flex flex-col gap-4">
+        <h1 className="font-sans text-24 font-bold leading-body text-on-canvas">Screen not found</h1>
+        <p role="alert" className="font-sans text-14 font-semibold text-red-900">
+          Screen “{screenParam}” is not available in flow “{flow.name}”.
+        </p>
+        <div className="flex flex-wrap gap-4">
+          <Link to="/flows" className="inline-flex min-h-11 items-center font-sans text-14 font-semibold text-on-canvas underline">
+            Back to flows
+          </Link>
+          <Link to={`/flows/${flow.id}`} className="inline-flex min-h-11 items-center font-sans text-14 font-semibold text-on-canvas underline">
+            Edit flow
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">

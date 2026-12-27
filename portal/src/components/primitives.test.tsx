@@ -23,6 +23,23 @@ it('exposes hotspot attributes and callbacks', () => {
   expect(onHotspot).toHaveBeenLastCalledWith('back');
 });
 
+it('keeps the progress header back target and spacer at 44px', () => {
+  const withBack = render(
+    <ProgressHeader title="آپ کا استاد" stepLabel="قدم ۲ از ۶" progress={0.5} onBack={() => {}} />,
+  );
+  const back = withBack.container.querySelector('[data-hotspot="back"]')!;
+  expect(back.classList.contains('size-11')).toBe(true);
+  expect(back.classList.contains('size-10')).toBe(false);
+  withBack.unmount();
+
+  const withoutBack = render(
+    <ProgressHeader title="آپ کا استاد" stepLabel="قدم ۲ از ۶" progress={0.5} />,
+  );
+  const spacer = withoutBack.container.querySelector('header > div > span')!;
+  expect(spacer.classList.contains('size-11')).toBe(true);
+  expect(spacer.classList.contains('size-10')).toBe(false);
+});
+
 it('scopes theme and hotspot outlines inside the phone frame', () => {
   const { container } = render(<PhoneFrame theme="dark" showHotspots><p>Preview</p></PhoneFrame>);
   const scope = container.querySelector('[data-theme="dark"]');

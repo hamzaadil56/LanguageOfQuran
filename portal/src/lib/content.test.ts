@@ -28,7 +28,7 @@ it('registers exactly the 34 expected screens with existing sources', () => {
   ]);
   for (const entry of Object.values(screens)) {
     if (entry.manifest.source) {
-      expect(existsSync(path.resolve(repoRoot, entry.manifest.source)), entry.manifest.source).toBe(true);
+      expect(existsSync(path.resolve(repoRoot, entry.manifest.source)), `${entry.manifest.id}: ${entry.manifest.source}`).toBe(true);
     }
   }
 });
