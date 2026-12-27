@@ -93,6 +93,43 @@ export interface WordSelectionDemo {
   selectedTokenIds: string[];
 }
 
+export interface SpeakingDemo {
+  targetText: string;
+  transliteration: string;
+  note: string;
+  options: OptionDemo[];
+  selectedOptionId?: string;
+}
+
+export type FillBlankPart = { type: 'text'; text: string } | { type: 'blank'; accepted: string };
+
+export interface FillBlankDemo {
+  parts: FillBlankPart[];
+  wordBank: string[];
+}
+
+export interface DiagramDemo {
+  nodes: Array<{ id: string; label: string; parentId?: string }>;
+}
+
+export interface ImageQuestionDemo {
+  caption: string;
+  options: OptionDemo[];
+  selectedOptionId?: string;
+}
+
+export interface ComparisonDemo {
+  columns: Array<{ arabic: string; name: string; detail: string }>;
+  footnote: string;
+}
+
+export interface ScenarioDemo {
+  passage: string;
+  scenario: string;
+  options: OptionDemo[];
+  selectedOptionId?: string;
+}
+
 const lessonTitle = 'حروفِ ہجاء اور بنیادی حرکات';
 
 const LETTER_NAMES: Array<[string, string]> = [
@@ -130,7 +167,7 @@ const learnSection = { icon: '◉', title: 'سمجھ' };
 const attentionSection = { icon: '◈', title: 'توجہ' };
 const practiceSection = { icon: '✦', title: 'مشق' };
 
-export const activityFixtures: Partial<Record<LessonActivityType, LessonFixture>> = {
+export const activityFixtures: Record<LessonActivityType, LessonFixture> = {
   explanation: {
     lessonTitle,
     section: learnSection,
@@ -318,6 +355,126 @@ export const activityFixtures: Partial<Record<LessonActivityType, LessonFixture>
         ],
         selectedTokenIds: ['t1', 't3'],
       } satisfies WordSelectionDemo,
+    },
+  },
+  speaking: {
+    lessonTitle,
+    section: practiceSection,
+    stepLabel: '۱۱ / ۱۲',
+    progress: 11 / 12,
+    difficulty: 1,
+    activity: {
+      type: 'speaking',
+      prompt: 'یہ آواز دہرائیں اور اپنی تلاوت کا جائزہ لیں۔',
+      demo: {
+        targetText: 'بَ',
+        transliteration: 'ba',
+        note: 'زبر کے ساتھ باء',
+        options: [
+          { id: 'good-plus', label: 'بہت اچھا' },
+          { id: 'good', label: 'اچھا' },
+          { id: 'again', label: 'دوبارہ کوشش' },
+        ],
+        selectedOptionId: 'good',
+      } satisfies SpeakingDemo,
+    },
+  },
+  fill_blank: {
+    lessonTitle,
+    section: practiceSection,
+    stepLabel: '۱۲ / ۱۲',
+    progress: 1,
+    difficulty: 2,
+    activity: {
+      type: 'fill_blank',
+      prompt: 'خالی جگہ پر درست حرف لگائیں۔',
+      demo: {
+        parts: [
+          { type: 'text', text: 'حروفِ ہجاء کی ابتدا ' },
+          { type: 'blank', accepted: 'ا' },
+          { type: 'text', text: ' سے ہوتی ہے۔' },
+        ],
+        wordBank: ['ا', 'ب', 'ت'],
+      } satisfies FillBlankDemo,
+    },
+  },
+  diagram: {
+    lessonTitle,
+    section: learnSection,
+    stepLabel: '۴ / ۱۲',
+    progress: 4 / 12,
+    difficulty: 1,
+    activity: {
+      type: 'diagram',
+      prompt: 'نقشے میں حروفِ ہجاء اور حرکات کی تقسیم دیکھیں۔',
+      demo: {
+        nodes: [
+          { id: 'huruf', label: 'حروفِ ہجاء' },
+          { id: 'harakat', label: 'حرکات' },
+          { id: 'alif', label: 'ا', parentId: 'huruf' },
+          { id: 'fatha', label: 'بَ', parentId: 'harakat' },
+          { id: 'kasra', label: 'بِ', parentId: 'harakat' },
+        ],
+      } satisfies DiagramDemo,
+    },
+  },
+  image_question: {
+    lessonTitle,
+    section: attentionSection,
+    stepLabel: '۱۰ / ۱۲',
+    progress: 10 / 12,
+    difficulty: 2,
+    activity: {
+      type: 'image_question',
+      prompt: 'تصویر دیکھیں اور درست حرکت منتخب کریں۔',
+      demo: {
+        caption: 'تصویر دیکھیں',
+        options: [
+          { id: 'fatha', label: 'بَ', arabic: 'بَ' },
+          { id: 'kasra', label: 'بِ', arabic: 'بِ' },
+          { id: 'damma', label: 'بُ', arabic: 'بُ' },
+        ],
+        selectedOptionId: 'fatha',
+      } satisfies ImageQuestionDemo,
+    },
+  },
+  comparison: {
+    lessonTitle,
+    section: learnSection,
+    stepLabel: '۶ / ۱۲',
+    progress: 6 / 12,
+    difficulty: 2,
+    activity: {
+      type: 'comparison',
+      prompt: 'زبر اور زیر والی حرکات کا موازنہ دیکھیں۔',
+      demo: {
+        columns: [
+          { arabic: 'بَ', name: 'زبر', detail: 'فتحہ' },
+          { arabic: 'بِ', name: 'زیر', detail: 'کسرہ' },
+        ],
+        footnote: 'زبر اوپر، زیر نیچے',
+      } satisfies ComparisonDemo,
+    },
+  },
+  scenario: {
+    lessonTitle,
+    section: attentionSection,
+    stepLabel: '۱۲ / ۱۲',
+    progress: 1,
+    difficulty: 3,
+    activity: {
+      type: 'scenario',
+      prompt: 'منظر پڑھیں اور درست جواب منتخب کریں۔',
+      demo: {
+        passage: 'بَ بِ بُ',
+        scenario: 'استاد نے پوچھا: حرف "بَ" پر کون سی حرکت لگی ہے؟',
+        options: [
+          { id: 'fatha', label: 'زبر' },
+          { id: 'kasra', label: 'زیر' },
+          { id: 'damma', label: 'پیش' },
+        ],
+        selectedOptionId: 'fatha',
+      } satisfies ScenarioDemo,
     },
   },
 };

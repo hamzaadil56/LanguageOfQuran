@@ -1,0 +1,17 @@
+{
+  "id": "lesson-speaking",
+  "title": "Speaking",
+  "group": "lesson",
+  "description": "Speaking activity with a static record control and three self-rating options. The target letter بَ, its transliteration and note, and the اچھا rating are sample data.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "جواب جمع کریں"
+    }
+  ]
+}

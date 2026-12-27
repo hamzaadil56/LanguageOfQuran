@@ -1,8 +1,13 @@
 import type {
   ClassificationDemo,
+  ComparisonDemo,
+  DiagramDemo,
   ExplanationBlock,
   ExplanationDemo,
   ExploreCollectionDemo,
+  FillBlankDemo,
+  FillBlankPart,
+  ImageQuestionDemo,
   ListeningDemo,
   LessonActivityType,
   LessonFixture,
@@ -10,6 +15,8 @@ import type {
   McqDemo,
   OptionDemo,
   OrderingDemo,
+  ScenarioDemo,
+  SpeakingDemo,
   WordSelectionDemo,
 } from '../../../screens/fixtures/lesson';
 import { toUrduDigits } from './labels';
@@ -83,8 +90,20 @@ function ActivityBody({
       return <OrderingBody demo={demo as unknown as OrderingDemo} />;
     case 'word_selection':
       return <WordSelectionBody demo={demo as unknown as WordSelectionDemo} />;
-    default:
-      return null;
+    case 'speaking':
+      return <SpeakingBody demo={demo as unknown as SpeakingDemo} selectedOptionId={selectedOptionId} />;
+    case 'fill_blank':
+      return <FillBlankBody demo={demo as unknown as FillBlankDemo} />;
+    case 'diagram':
+      return <DiagramBody demo={demo as unknown as DiagramDemo} />;
+    case 'image_question':
+      return (
+        <ImageQuestionBody demo={demo as unknown as ImageQuestionDemo} selectedOptionId={selectedOptionId} />
+      );
+    case 'comparison':
+      return <ComparisonBody demo={demo as unknown as ComparisonDemo} />;
+    case 'scenario':
+      return <ScenarioBody demo={demo as unknown as ScenarioDemo} selectedOptionId={selectedOptionId} />;
   }
 }
 
@@ -419,6 +438,173 @@ function WordSelectionBody({ demo }: { demo: WordSelectionDemo }) {
         );
       })}
     </div>
+  );
+}
+
+function SpeakingBody({ demo, selectedOptionId }: { demo: SpeakingDemo; selectedOptionId?: string }) {
+  const selected = selectedOptionId ?? demo.selectedOptionId;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col items-center gap-2 rounded-xl bg-brand p-4">
+        <span className="font-arabic-label text-13 font-semibold leading-body text-on-primary-muted">
+          یہ آواز دہرائیں
+        </span>
+        <span className="font-arabic text-36 font-bold leading-arabic text-on-primary">{demo.targetText}</span>
+        <span className="font-sans text-14 leading-body text-on-primary-muted">{demo.transliteration}</span>
+        <span className="font-arabic-label text-12 leading-body text-on-primary-muted">{demo.note}</span>
+      </div>
+      <div className="flex min-h-[52px] flex-row items-center justify-center gap-2 rounded-lg border-2 border-accent bg-accent-soft px-4 font-arabic text-16 font-semibold leading-arabic text-on-canvas">
+        <MicIcon />
+        <span>ریکارڈ کریں</span>
+      </div>
+      <div className="flex flex-col gap-3">
+        <span className="font-arabic-label text-13 font-semibold leading-body text-on-canvas-muted">
+          آپ نے کتنا اچھا پڑھا؟
+        </span>
+        {demo.options.map((option, index) => (
+          <OptionRow key={option.id} option={option} index={index} selected={option.id === selected} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FillBlankBody({ demo }: { demo: FillBlankDemo }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="font-arabic text-18 leading-arabic text-start text-on-canvas">
+        {demo.parts.map((part, index) => (
+          <FillBlankPartView key={index} part={part} />
+        ))}
+      </p>
+      <div className="flex flex-row flex-wrap gap-2">
+        {demo.wordBank.map(word => (
+          <span
+            key={word}
+            className="rounded-md border-2 border-canvas-border bg-canvas-surface px-3 py-2 font-arabic text-22 font-bold leading-arabic text-on-canvas"
+          >
+            {word}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function FillBlankPartView({ part }: { part: FillBlankPart }) {
+  if (part.type === 'text') {
+    return <span>{part.text}</span>;
+  }
+  return (
+    <span className="mx-1 inline-block h-9 w-12 rounded-md border-2 border-dashed border-accent bg-accent-soft align-middle" />
+  );
+}
+
+function DiagramBody({ demo }: { demo: DiagramDemo }) {
+  const categories = demo.nodes.filter(node => !node.parentId);
+  return (
+    <div className="flex flex-col gap-4 rounded-lg border border-canvas-border bg-canvas p-3">
+      {categories.map(category => {
+        const children = demo.nodes.filter(node => node.parentId === category.id);
+        return (
+          <div key={category.id} className="flex flex-col items-start gap-2">
+            <span className="rounded-md bg-brand px-3 py-2 font-arabic text-15 font-bold leading-arabic text-on-primary">
+              {category.label}
+            </span>
+            <div className="flex flex-row flex-wrap gap-2 border-s-2 border-accent ps-3">
+              {children.map(child => (
+                <span
+                  key={child.id}
+                  className="rounded-md border border-canvas-border bg-canvas-surface px-3 py-1 font-arabic text-18 font-bold leading-arabic text-on-canvas"
+                >
+                  {child.label}
+                </span>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ImageQuestionBody({ demo, selectedOptionId }: { demo: ImageQuestionDemo; selectedOptionId?: string }) {
+  const selected = selectedOptionId ?? demo.selectedOptionId;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col items-center gap-2 rounded-lg bg-canvas-surface-strong p-4">
+        <svg width="120" height="84" viewBox="0 0 120 84" fill="none" aria-hidden="true" className="text-brand">
+          <rect x="14" y="20" width="92" height="50" rx="8" stroke="currentColor" strokeWidth="3" />
+          <path d="M60 22v46" stroke="currentColor" strokeWidth="3" />
+          <circle cx="60" cy="10" r="6" fill="currentColor" className="text-accent" />
+          <path d="M26 36h22M26 48h22M72 36h22M72 48h22" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+        <span className="font-arabic-label text-13 font-semibold leading-body text-on-canvas-muted">{demo.caption}</span>
+      </div>
+      <div className="flex flex-col gap-3">
+        {demo.options.map((option, index) => (
+          <OptionRow key={option.id} option={option} index={index} selected={option.id === selected} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ComparisonBody({ demo }: { demo: ComparisonDemo }) {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-row items-stretch gap-3">
+        {demo.columns.map(column => (
+          <div
+            key={column.arabic}
+            className="flex flex-1 flex-col items-center gap-2 rounded-lg border border-canvas-border bg-canvas p-3"
+          >
+            <span className="font-arabic text-36 font-bold leading-arabic text-on-canvas">{column.arabic}</span>
+            <span className="font-arabic text-16 font-semibold leading-arabic text-on-canvas">{column.name}</span>
+            <span className="font-arabic-label text-12 leading-body text-on-canvas-muted">{column.detail}</span>
+          </div>
+        ))}
+      </div>
+      <p className="font-arabic-label text-13 leading-body text-start text-on-canvas-muted">{demo.footnote}</p>
+    </div>
+  );
+}
+
+function ScenarioBody({ demo, selectedOptionId }: { demo: ScenarioDemo; selectedOptionId?: string }) {
+  const selected = selectedOptionId ?? demo.selectedOptionId;
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-lg bg-canvas-surface-strong p-3">
+        <p className="text-center font-arabic text-22 font-bold leading-arabic text-on-canvas">{demo.passage}</p>
+      </div>
+      <div className="rounded-lg border-s-4 border-accent bg-accent-soft p-3">
+        <p className="font-arabic text-16 leading-arabic text-start text-on-canvas">{demo.scenario}</p>
+      </div>
+      <div className="flex flex-col gap-3">
+        {demo.options.map((option, index) => (
+          <OptionRow key={option.id} option={option} index={index} selected={option.id === selected} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MicIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+    </svg>
   );
 }
 

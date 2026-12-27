@@ -1,0 +1,17 @@
+{
+  "id": "lesson-scenario",
+  "title": "Scenario",
+  "group": "lesson",
+  "description": "Scenario passage بَ بِ بُ with a sample teacher prompt and three options; زبر is pre-selected as sample state.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "جواب دیں"
+    }
+  ]
+}

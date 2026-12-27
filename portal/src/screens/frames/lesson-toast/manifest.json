@@ -1,0 +1,17 @@
+{
+  "id": "lesson-toast",
+  "title": "Completion toast",
+  "group": "lesson",
+  "description": "Completion toast over the explore-collection lesson shell with +۱۰ XP and the حروفِ ہجاء title (sample data). The toast is the prototype next affordance; tapping it stands in for the auto-dismiss.",
+  "source": "mobile/src/components/engine/CompletionToast.tsx",
+  "hotspots": [
+    {
+      "id": "next",
+      "label": "Continue after toast"
+    },
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    }
+  ]
+}

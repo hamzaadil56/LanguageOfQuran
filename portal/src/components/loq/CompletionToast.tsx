@@ -1,6 +1,6 @@
 interface CompletionToastProps {
   title: string;
-  xp?: number;
+  xp?: number | string;
   hotspot?: string;
   onClick?: () => void;
 }

@@ -1,0 +1,17 @@
+{
+  "id": "lesson-feedback-correct",
+  "title": "Feedback: correct",
+  "group": "lesson",
+  "description": "Correct-answer feedback over the multiple-choice shell with the حروفِ ہجاء option selected, a feedback card and a reveal box. The question, options, feedback copy and reveal are sample data.",
+  "source": "mobile/src/pages/engine/EngineLessonPage.tsx",
+  "hotspots": [
+    {
+      "id": "next",
+      "label": "اگلا سوال"
+    },
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    }
+  ]
+}
