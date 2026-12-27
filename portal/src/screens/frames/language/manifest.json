@@ -1,0 +1,13 @@
+{
+  "id": "language",
+  "title": "Language selection",
+  "group": "onboarding",
+  "description": "Language picker with Urdu selected and English shown as coming soon. Urdu selection is sample state.",
+  "source": "mobile/src/pages/onboarding/LanguageSelectionPage.tsx",
+  "hotspots": [
+    {
+      "id": "continue",
+      "label": "آگے بڑھیں"
+    }
+  ]
+}

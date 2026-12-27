@@ -1,0 +1,17 @@
+{
+  "id": "ustad",
+  "title": "Ustad intro",
+  "group": "onboarding",
+  "description": "Ustad introduction card with avatar and greeting. Static copy, no sample data.",
+  "source": "mobile/src/pages/onboarding/UstadIntroPage.tsx",
+  "hotspots": [
+    {
+      "id": "back",
+      "label": "واپس جائیں"
+    },
+    {
+      "id": "continue",
+      "label": "چلیں شروع کریں"
+    }
+  ]
+}

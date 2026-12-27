@@ -1,0 +1,17 @@
+{
+  "id": "plan",
+  "title": "Daily plan",
+  "group": "onboarding",
+  "description": "Daily study-time picker with demo selection of 15 minutes and a sample encouragement card for \"احمد\" (sample values).",
+  "source": "mobile/src/pages/onboarding/DailyPlanPage.tsx",
+  "hotspots": [
+    {
+      "id": "back",
+      "label": "واپس جائیں"
+    },
+    {
+      "id": "continue",
+      "label": "یہی معمول ہے"
+    }
+  ]
+}

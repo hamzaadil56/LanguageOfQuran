@@ -1,0 +1,13 @@
+{
+  "id": "splash",
+  "title": "Splash",
+  "group": "onboarding",
+  "description": "Brand splash with the LOQ logo and the زبانِ قرآن title. Whole screen is tappable to continue; no sample data.",
+  "source": "mobile/src/pages/onboarding/SplashPage.tsx",
+  "hotspots": [
+    {
+      "id": "continue",
+      "label": "Tap anywhere to continue"
+    }
+  ]
+}
