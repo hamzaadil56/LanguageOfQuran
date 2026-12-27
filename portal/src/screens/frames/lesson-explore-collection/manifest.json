@@ -1,0 +1,17 @@
+{
+  "id": "lesson-explore-collection",
+  "title": "Explore collection",
+  "group": "lesson",
+  "description": "Explore collection activity showing the 28 Arabic letters in a grid with the letter ا selected in the inspector (اَلِف). Letter names and step are seeded sample data.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "دیکھ لیا، آگے بڑھیں"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "lesson-classification",
+  "title": "Classification",
+  "group": "lesson",
+  "description": "Classification activity sorting six seeded letters and harakat into two categories; every item has a pre-selected sample category.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "جواب دیں"
+    }
+  ]
+}
