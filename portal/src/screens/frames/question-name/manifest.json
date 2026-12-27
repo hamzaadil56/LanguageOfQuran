@@ -1,0 +1,17 @@
+{
+  "id": "question-name",
+  "title": "Name question",
+  "group": "onboarding",
+  "description": "Name question with demo prefill \"احمد\" in a read-only input (sample value).",
+  "source": "mobile/src/pages/onboarding/QuestionsPage.tsx",
+  "hotspots": [
+    {
+      "id": "back",
+      "label": "واپس جائیں"
+    },
+    {
+      "id": "continue",
+      "label": "اگلا سوال"
+    }
+  ]
+}

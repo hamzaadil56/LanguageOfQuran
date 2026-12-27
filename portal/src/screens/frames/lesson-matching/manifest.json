@@ -1,0 +1,17 @@
+{
+  "id": "lesson-matching",
+  "title": "Matching",
+  "group": "lesson",
+  "description": "Matching activity pairing three harakat forms with their names; the بَ to زبر pair is shown as a sample matched state.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "جواب دیں"
+    }
+  ]
+}

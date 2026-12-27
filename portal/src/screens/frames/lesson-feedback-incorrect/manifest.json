@@ -1,0 +1,17 @@
+{
+  "id": "lesson-feedback-incorrect",
+  "title": "Feedback: incorrect",
+  "group": "lesson",
+  "description": "Incorrect-answer feedback over the multiple-choice shell with a wrong sample option (حرکات) selected, a feedback card and a reveal box. The question, options, feedback copy and reveal are sample data.",
+  "source": "mobile/src/pages/engine/EngineLessonPage.tsx",
+  "hotspots": [
+    {
+      "id": "retry",
+      "label": "پھر کوشش کریں"
+    },
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    }
+  ]
+}

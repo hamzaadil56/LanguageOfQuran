@@ -1,0 +1,17 @@
+{
+  "id": "lesson-ordering",
+  "title": "Ordering",
+  "group": "lesson",
+  "description": "Ordering activity with four seeded letters (ا، ب، ت، ث) where ت and ب are swapped as sample state; up and down controls are static visuals.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "جواب دیں"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "dua",
+  "title": "Dua",
+  "group": "onboarding",
+  "description": "Brand dark dua screen with the opening prayer and آمین; static copy, no sample data.",
+  "source": "mobile/src/pages/onboarding/DuaPage.tsx",
+  "hotspots": [
+    {
+      "id": "continue",
+      "label": "آگے بڑھیں"
+    }
+  ]
+}

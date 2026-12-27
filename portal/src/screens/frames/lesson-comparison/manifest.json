@@ -1,0 +1,17 @@
+{
+  "id": "lesson-comparison",
+  "title": "Comparison",
+  "group": "lesson",
+  "description": "Two-column comparison of بَ (زبر, فتحہ) and بِ (زیر, کسرہ) with a footnote. All letters and names are sample data.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "دیکھ لیا، آگے بڑھیں"
+    }
+  ]
+}

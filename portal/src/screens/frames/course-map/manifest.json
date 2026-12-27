@@ -1,0 +1,13 @@
+{
+  "id": "course-map",
+  "title": "Course map",
+  "group": "course",
+  "description": "Journey map with the course title, learner greeting, XP and level, module chapter rail, one topic signboard with two lesson nodes (lesson 1 completed, lesson 2 current) and the next-lesson dock. Learner stats and lesson progress are sample data.",
+  "source": "mobile/src/pages/course/CourseMapPage.tsx",
+  "hotspots": [
+    {
+      "id": "start",
+      "label": "شروع کریں"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "lesson-diagram",
+  "title": "Diagram",
+  "group": "lesson",
+  "description": "Labelled diagram with the حروفِ ہجاء and حرکات categories and sample items ا, بَ and بِ joined by lines. Labels are sample data.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "دیکھ لیا، آگے بڑھیں"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "lesson-listening",
+  "title": "Listening",
+  "group": "lesson",
+  "description": "Listening activity with an audio card, three seeded letter options and ج pre-selected; the transcript stays hidden until submit. Audio is a visual placeholder only.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "جواب دیں"
+    }
+  ]
+}

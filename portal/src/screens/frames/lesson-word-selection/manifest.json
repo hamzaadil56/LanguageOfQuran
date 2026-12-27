@@ -1,0 +1,17 @@
+{
+  "id": "lesson-word-selection",
+  "title": "Word selection",
+  "group": "lesson",
+  "description": "Word selection activity with four seeded tokens; the bare letters ا and ت are pre-selected as sample state.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "جواب دیں"
+    }
+  ]
+}

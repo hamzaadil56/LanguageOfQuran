@@ -1,0 +1,17 @@
+{
+  "id": "question-profession",
+  "title": "Profession question",
+  "group": "onboarding",
+  "description": "Profession choice list with demo selection \"طالب علم\" (sample value).",
+  "source": "mobile/src/pages/onboarding/QuestionsPage.tsx",
+  "hotspots": [
+    {
+      "id": "back",
+      "label": "واپس جائیں"
+    },
+    {
+      "id": "continue",
+      "label": "اگلا سوال"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "question-age",
+  "title": "Age question",
+  "group": "onboarding",
+  "description": "Age question with demo prefill \"۲۵\" in a read-only input (sample value).",
+  "source": "mobile/src/pages/onboarding/QuestionsPage.tsx",
+  "hotspots": [
+    {
+      "id": "back",
+      "label": "واپس جائیں"
+    },
+    {
+      "id": "continue",
+      "label": "اگلا سوال"
+    }
+  ]
+}
