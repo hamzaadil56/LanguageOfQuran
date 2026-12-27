@@ -1,36 +1,14 @@
-import { useCallback, useState } from 'react';
-import type { OnboardingProfile } from '../../models/onboarding';
+import { useAppStore } from '../../stores/appStore';
 
-export type AppRoute = 'onboarding' | 'course' | 'engine-lesson';
-
-interface ActiveEngineLesson {
-  lessonId: string;
-  title: string;
-}
+export type { AppRoute } from '../../stores/appStore';
 
 export function useAppViewModel() {
-  const [route, setRoute] = useState<AppRoute>('onboarding');
-  const [profile, setProfile] = useState<OnboardingProfile | null>(null);
-  const [activeEngineLesson, setActiveEngineLesson] =
-    useState<ActiveEngineLesson | null>(null);
-
-  const completeOnboarding = useCallback(
-    (onboardingProfile: OnboardingProfile) => {
-      setProfile(onboardingProfile);
-      setRoute('course');
-    },
-    [],
-  );
-
-  const openEngineLesson = useCallback((lessonId: string, title: string) => {
-    setActiveEngineLesson({ lessonId, title });
-    setRoute('engine-lesson');
-  }, []);
-
-  const returnToCourse = useCallback(() => {
-    setActiveEngineLesson(null);
-    setRoute('course');
-  }, []);
+  const route = useAppStore(state => state.route);
+  const profile = useAppStore(state => state.profile);
+  const activeEngineLesson = useAppStore(state => state.activeEngineLesson);
+  const completeOnboarding = useAppStore(state => state.completeOnboarding);
+  const openEngineLesson = useAppStore(state => state.openEngineLesson);
+  const returnToCourse = useAppStore(state => state.returnToCourse);
 
   return {
     route,

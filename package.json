@@ -19,6 +19,7 @@
     "test:mobile": "npm run test -w @loq/mobile --",
     "typecheck:mobile": "npm run typecheck -w @loq/mobile --",
     "build:contracts": "npm run build -w @loq/contracts",
+    "dev": "concurrently -n server,admin,mobile -c blue,green,magenta \"npm run dev:server\" \"npm run dev:admin\" \"npm run start\"",
     "dev:server": "npm run dev -w @loq/server",
     "dev:admin": "npm run dev -w @loq/admin",
     "dev:portal": "npm run dev -w @loq/portal",
@@ -32,6 +33,9 @@
     "db:generate": "npm run db:generate -w @loq/server",
     "db:migrate": "npm run db:migrate -w @loq/server",
     "db:seed": "npm run db:seed -w @loq/server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
   },
   "engines": {
     "node": ">= 22.11.0"

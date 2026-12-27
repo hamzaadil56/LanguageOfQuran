@@ -1,26 +1,22 @@
-import { useEffect, useReducer } from 'react';
+import { useEffect } from 'react';
 import {
   DAILY_MINUTE_OPTIONS,
   ONBOARDING_QUESTIONS,
-  createInitialOnboardingState,
   getCurrentQuestion,
   isCurrentQuestionAnswered,
   isLanguageSelected,
   onboardingProgress,
-  onboardingReducer,
   type LanguageChoice,
   type OnboardingProfile,
 } from '../../models/onboarding';
 import { toUrduDigits } from '../../shared/utils/numerals';
+import { useOnboardingStore } from '../../stores/onboardingStore';
 
 export function useOnboardingViewModel(
   onComplete: (profile: OnboardingProfile) => void,
 ) {
-  const [state, dispatch] = useReducer(
-    onboardingReducer,
-    undefined,
-    createInitialOnboardingState,
-  );
+  const state = useOnboardingStore(store => store.state);
+  const dispatch = useOnboardingStore(store => store.dispatch);
 
   useEffect(() => {
     if (state.step !== 'splash') {
@@ -28,7 +24,7 @@ export function useOnboardingViewModel(
     }
     const timer = setTimeout(() => dispatch({ type: 'SPLASH_DONE' }), 1900);
     return () => clearTimeout(timer);
-  }, [state.step]);
+  }, [state.step, dispatch]);
 
   const progress = onboardingProgress(state);
   const currentQuestion = getCurrentQuestion(state);

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { describeEngineError, EngineApiError } from '../../shared/api/client';
 import {
   launchLessonSession,
@@ -6,6 +7,7 @@ import {
   requestLessonHint,
   submitLessonAttempt,
 } from '../../shared/api/engineApi';
+import { queryKeys } from '../../shared/query/queryClient';
 import type {
   AttemptResult,
   LearningSessionDTO,
@@ -13,15 +15,27 @@ import type {
   LocalizedText,
 } from '../../models/engine/types';
 
+interface SubmitAttemptVariables {
+  sessionId: string;
+  itemId: string;
+  response: unknown;
+  responseTimeMs: number;
+}
+
+interface RequestHintVariables {
+  sessionId: string;
+  itemId: string;
+}
+
 export function useEngineLessonViewModel(lessonId: string) {
-  const [session, setSession] = useState<LearningSessionDTO | null>(null);
+  const queryClient = useQueryClient();
+  const sessionKey = useMemo(
+    () => queryKeys.lessonSession(lessonId),
+    [lessonId],
+  );
   const [attempt, setAttempt] = useState<AttemptResult | null>(null);
-  const [result, setResult] = useState<LessonResult | null>(null);
   const [hint, setHint] = useState<LocalizedText | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [hintLoading, setHintLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const itemStartedAt = useRef<number>(Date.now());
   const mounted = useRef(true);
 
@@ -32,49 +46,66 @@ export function useEngineLessonViewModel(lessonId: string) {
     };
   }, []);
 
-  const launch = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    setAttempt(null);
-    setResult(null);
-    setHint(null);
-    try {
-      const view = await launchLessonSession(lessonId);
-      if (!mounted.current) {
-        return;
-      }
-      if (view.status === 'completed' && view.result) {
-        setSession(view);
-        setResult(view.result);
-      } else {
-        setSession(view);
-      }
-      itemStartedAt.current = Date.now();
-    } catch (err) {
-      if (mounted.current) {
-        setError(describeEngineError(err));
-      }
-    } finally {
-      if (mounted.current) {
-        setLoading(false);
-      }
-    }
-  }, [lessonId]);
+  const sessionQuery = useQuery({
+    queryKey: sessionKey,
+    queryFn: () => launchLessonSession(lessonId),
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
 
-  useEffect(() => {
-    launch();
-  }, [launch]);
+  const submitMutation = useMutation({
+    mutationFn: (variables: SubmitAttemptVariables) =>
+      submitLessonAttempt(variables.sessionId, {
+        itemId: variables.itemId,
+        response: variables.response,
+        responseTimeMs: variables.responseTimeMs,
+      }),
+  });
+
+  const refreshMutation = useMutation({
+    mutationFn: (sessionId: string) => fetchLessonSession(sessionId),
+    onSuccess: fresh => {
+      queryClient.setQueryData(sessionKey, fresh);
+    },
+  });
+
+  const hintMutation = useMutation({
+    mutationFn: (variables: RequestHintVariables) =>
+      requestLessonHint(variables.sessionId, variables.itemId),
+  });
+
+  const session = sessionQuery.data ?? null;
+  const currentItem = session?.currentItem ?? null;
+  const result: LessonResult | null =
+    session?.status === 'completed' ? session.result ?? null : null;
+
+  const launch = useCallback(async () => {
+    if (mounted.current) {
+      setAttempt(null);
+      setHint(null);
+      setActionError(null);
+    }
+    itemStartedAt.current = Date.now();
+    await queryClient.resetQueries({ queryKey: sessionKey });
+  }, [queryClient, sessionKey]);
 
   const submit = useCallback(
     async (response: unknown) => {
       const current = session?.currentItem;
-      if (!current || submitting || attempt) {
+      if (
+        !current ||
+        submitMutation.isPending ||
+        refreshMutation.isPending ||
+        attempt
+      ) {
         return;
       }
-      setSubmitting(true);
-      setError(null);
+      setActionError(null);
       try {
-        const outcome = await submitLessonAttempt(session.id, {
+        const outcome = await submitMutation.mutateAsync({
+          sessionId: session.id,
           itemId: current.itemId,
           response,
           responseTimeMs: Math.max(0, Date.now() - itemStartedAt.current),
@@ -87,24 +118,17 @@ export function useEngineLessonViewModel(lessonId: string) {
         if (!mounted.current) {
           return;
         }
-        setError(describeEngineError(err));
+        setActionError(describeEngineError(err));
         if (err instanceof EngineApiError && err.code === 'ITEM_MISMATCH') {
           try {
-            const fresh = await fetchLessonSession(session.id);
-            if (mounted.current) {
-              setSession(fresh);
-            }
+            await refreshMutation.mutateAsync(session.id);
           } catch {
             // Ignore refresh failure; the original error is already shown.
           }
         }
-      } finally {
-        if (mounted.current) {
-          setSubmitting(false);
-        }
       }
     },
-    [attempt, session, submitting],
+    [attempt, refreshMutation, session, submitMutation],
   );
 
   const advance = useCallback(async () => {
@@ -112,8 +136,7 @@ export function useEngineLessonViewModel(lessonId: string) {
       return;
     }
     if (attempt.result) {
-      setResult(attempt.result);
-      setSession(prev =>
+      queryClient.setQueryData<LearningSessionDTO>(sessionKey, prev =>
         prev
           ? {
               ...prev,
@@ -128,7 +151,7 @@ export function useEngineLessonViewModel(lessonId: string) {
       return;
     }
     if (attempt.nextItem) {
-      setSession(prev =>
+      queryClient.setQueryData<LearningSessionDTO>(sessionKey, prev =>
         prev
           ? {
               ...prev,
@@ -144,45 +167,45 @@ export function useEngineLessonViewModel(lessonId: string) {
     }
     setAttempt(null);
     setHint(null);
-    setSubmitting(true);
+    setActionError(null);
     try {
-      const fresh = await fetchLessonSession(session.id);
-      if (!mounted.current) {
-        return;
-      }
-      setSession(fresh);
-      if (fresh.status === 'completed' && fresh.result) {
-        setResult(fresh.result);
-      }
+      await refreshMutation.mutateAsync(session.id);
+      itemStartedAt.current = Date.now();
     } catch (err) {
       if (mounted.current) {
-        setError(describeEngineError(err));
-      }
-    } finally {
-      if (mounted.current) {
-        setSubmitting(false);
+        setActionError(describeEngineError(err));
       }
     }
-  }, [attempt, session]);
+  }, [attempt, queryClient, refreshMutation, session, sessionKey]);
 
   const requestHint = useCallback(async () => {
     const current = session?.currentItem;
-    if (!current || hintLoading || submitting) {
+    if (
+      !current ||
+      hintMutation.isPending ||
+      submitMutation.isPending ||
+      refreshMutation.isPending
+    ) {
       return;
     }
-    setHintLoading(true);
-    setError(null);
+    setActionError(null);
     try {
-      const outcome = await requestLessonHint(session.id, current.itemId);
+      const outcome = await hintMutation.mutateAsync({
+        sessionId: session.id,
+        itemId: current.itemId,
+      });
       if (!mounted.current) {
         return;
       }
       setHint(outcome.hint.text);
-      setSession(prev =>
+      queryClient.setQueryData<LearningSessionDTO>(sessionKey, prev =>
         prev && prev.currentItem
           ? {
               ...prev,
-              currentItem: { ...prev.currentItem, hintsUsed: outcome.hintsUsed },
+              currentItem: {
+                ...prev.currentItem,
+                hintsUsed: outcome.hintsUsed,
+              },
             }
           : prev,
       );
@@ -191,21 +214,31 @@ export function useEngineLessonViewModel(lessonId: string) {
         return;
       }
       if (err instanceof EngineApiError && err.code === 'NO_MORE_HINTS') {
-        setError('اس سوال کے لیے مزید اشارے دستیاب نہیں ہیں۔');
+        setActionError('اس سوال کے لیے مزید اشارے دستیاب نہیں ہیں۔');
       } else {
-        setError(describeEngineError(err));
-      }
-    } finally {
-      if (mounted.current) {
-        setHintLoading(false);
+        setActionError(describeEngineError(err));
       }
     }
-  }, [hintLoading, session, submitting]);
+  }, [
+    hintMutation,
+    queryClient,
+    refreshMutation,
+    session,
+    sessionKey,
+    submitMutation,
+  ]);
 
-  const currentItem = session?.currentItem ?? null;
   const hintsRemaining = currentItem
     ? Math.max(0, currentItem.hintsAvailable - currentItem.hintsUsed)
     : 0;
+  const loading = sessionQuery.isPending;
+  const submitting = submitMutation.isPending || refreshMutation.isPending;
+  const hintLoading = hintMutation.isPending;
+  const error = actionError
+    ? actionError
+    : sessionQuery.isError
+    ? describeEngineError(sessionQuery.error)
+    : null;
 
   return {
     loading,
@@ -225,6 +258,4 @@ export function useEngineLessonViewModel(lessonId: string) {
   };
 }
 
-export type EngineLessonViewModel = ReturnType<
-  typeof useEngineLessonViewModel
->;
+export type EngineLessonViewModel = ReturnType<typeof useEngineLessonViewModel>;

@@ -1,5 +1,10 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import {
+  notifyManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { CourseMapPage } from '../src/pages/course/CourseMapPage';
 import { ThemeProvider } from '../src/shared/theme/ThemeProvider';
 import { fetchCoursePath } from '../src/shared/api/engineApi';
@@ -17,21 +22,38 @@ const mockFetchCoursePath = fetchCoursePath as jest.MockedFunction<
   typeof fetchCoursePath
 >;
 
+beforeAll(() => {
+  notifyManager.setScheduler(callback => {
+    Promise.resolve().then(callback);
+  });
+});
+
 type Renderer = ReactTestRenderer.ReactTestRenderer;
 
 let activeTree: Renderer | undefined;
+let queryClient: QueryClient;
+
+beforeEach(() => {
+  queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+});
 
 afterEach(() => {
   ReactTestRenderer.act(() => {
     activeTree?.unmount();
   });
   activeTree = undefined;
+  queryClient.clear();
   jest.clearAllMocks();
 });
 
 async function flush() {
   await ReactTestRenderer.act(async () => {
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 10; i += 1) {
       await Promise.resolve();
     }
   });
@@ -40,9 +62,11 @@ async function flush() {
 async function renderPage(onOpenLesson = jest.fn()) {
   await ReactTestRenderer.act(async () => {
     activeTree = ReactTestRenderer.create(
-      <ThemeProvider>
-        <CourseMapPage profile={null} onOpenLesson={onOpenLesson} />
-      </ThemeProvider>,
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <CourseMapPage profile={null} onOpenLesson={onOpenLesson} />
+        </ThemeProvider>
+      </QueryClientProvider>,
     );
     for (let i = 0; i < 5; i += 1) {
       await Promise.resolve();

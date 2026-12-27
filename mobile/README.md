@@ -78,10 +78,18 @@ The React Native frontend follows MVVM and is documented in
 - `src/pages/` contains screen-level composition.
 - `src/components/` contains feature-specific reusable UI.
 - `src/shared/components/` contains cross-feature UI primitives.
-- `src/viewmodels/` connects views to state and user actions.
+- `src/shared/query/` configures TanStack Query (client defaults and query keys).
+- `src/shared/api/` contains transport-only API functions.
+- `src/stores/` contains global client state managed with Zustand.
+- `src/viewmodels/` connects views to TanStack Query, Zustand, and user actions.
 - `src/models/` contains pure domain types, rules, reducers, and selectors.
 - `src/data/` loads mission content and maps audio keys to bundled assets.
 - `src/models/course/` and `src/data/courseCatalog.ts` model the game world, modules, topics, missions, and sublevels.
+
+Server state (API reads, mutations, caching, and cache invalidation) lives in
+TanStack Query, not in Zustand. Zustand stores hold only shared client state
+such as the active route, onboarding profile/progress, and active lesson.
+Transient screen state stays in React hooks.
 
 Pages do not contain reducer logic, and models do not depend on React Native.
 This keeps screens small, business rules testable, and future pages and
