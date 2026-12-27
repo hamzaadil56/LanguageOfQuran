@@ -236,6 +236,10 @@ export default function RequestsPage() {
             New design request
           </h2>
 
+          {flowsState.status === 'error' ? (
+            <p role="alert" className="font-sans text-14 font-semibold text-red-900">{flowsState.message}</p>
+          ) : null}
+
           <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <label htmlFor="request-title" className={labelClass}>Title</label>

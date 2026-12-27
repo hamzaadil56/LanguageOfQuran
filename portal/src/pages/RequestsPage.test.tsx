@@ -45,3 +45,9 @@ it('surfaces an API failure without showing a saved request', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Invalid request');
   expect(screen.queryByText(/Pick up design request/)).not.toBeInTheDocument();
 });
+
+it('shows a flows load failure in an alert', async () => {
+  vi.mocked(api.listFlows).mockRejectedValueOnce(new Error('Flows unavailable'));
+  render(<MemoryRouter initialEntries={['/requests']}><Routes><Route path="/requests" element={<RequestsPage />} /></Routes></MemoryRouter>);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load flows: Flows unavailable');
+});
