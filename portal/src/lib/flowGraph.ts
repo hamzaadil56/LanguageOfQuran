@@ -69,9 +69,17 @@ export function getLayout(flow: FlowDefinition): Record<string, NodePosition> {
   const stored = flow.layout ?? {};
   const layout: Record<string, NodePosition> = {};
   for (const screenId of flow.screenIds) {
-    layout[screenId] = stored[screenId] ?? auto[screenId];
+    const storedPosition = Object.hasOwn(stored, screenId) ? stored[screenId] : undefined;
+    layout[screenId] = storedPosition ?? auto[screenId];
   }
   return layout;
+}
+
+function ownManifest(
+  manifestsById: Record<string, ScreenManifest>,
+  id: string,
+): ScreenManifest | undefined {
+  return Object.hasOwn(manifestsById, id) ? manifestsById[id] : undefined;
 }
 
 export function validateFlowData(
@@ -84,26 +92,29 @@ export function validateFlowData(
     errors.push('Screen list is empty.');
   }
 
-  if (!flow.screenIds.includes(flow.startScreenId) || !manifestsById[flow.startScreenId]) {
+  if (
+    !flow.screenIds.includes(flow.startScreenId) ||
+    !ownManifest(manifestsById, flow.startScreenId)
+  ) {
     errors.push(`Unknown start screen "${flow.startScreenId}".`);
   }
 
   for (const screenId of flow.screenIds) {
-    if (!manifestsById[screenId]) {
+    if (!ownManifest(manifestsById, screenId)) {
       errors.push(`Unknown screen "${screenId}" in screenIds.`);
     }
   }
 
   for (const edge of flow.edges) {
     for (const endpoint of [edge.from, edge.to]) {
-      if (!flow.screenIds.includes(endpoint) || !manifestsById[endpoint]) {
+      if (!flow.screenIds.includes(endpoint) || !ownManifest(manifestsById, endpoint)) {
         errors.push(`Edge "${edge.id}" references unknown screen "${endpoint}".`);
       }
     }
   }
 
   for (const edge of flow.edges) {
-    const source = manifestsById[edge.from];
+    const source = ownManifest(manifestsById, edge.from);
     if (source && !source.hotspots.some((hotspot) => hotspot.id === edge.hotspot)) {
       errors.push(
         `Edge "${edge.id}" references unknown hotspot "${edge.hotspot}" on "${edge.from}".`,

@@ -61,6 +61,39 @@ it('merges stored layout over auto layout for current screens only', () => {
   });
 });
 
+it('does not treat inherited object properties as screens or positions', () => {
+  const ctorFlow: FlowDefinition = {
+    ...base,
+    startScreenId: 'constructor',
+    screenIds: ['constructor'],
+    edges: [],
+  };
+  const errors = validateFlow(ctorFlow, screens);
+  expect(errors).toContain('Unknown start screen "constructor".');
+  expect(errors).toContain('Unknown screen "constructor" in screenIds.');
+
+  const edgeErrors = validateFlow(
+    { ...base, edges: [{ id: 'constructor::go', from: 'constructor', hotspot: 'go', to: 'b' }] },
+    screens,
+  );
+  expect(edgeErrors).toContain('Edge "constructor::go" references unknown screen "constructor".');
+  expect(edgeErrors).not.toContain(
+    'Edge "constructor::go" references unknown hotspot "go" on "constructor".',
+  );
+
+  const hotspotErrors = validateFlow(
+    { ...base, edges: [{ id: 'a::constructor', from: 'a', hotspot: 'constructor', to: 'b' }] },
+    screens,
+  );
+  expect(hotspotErrors).toContain(
+    'Edge "a::constructor" references unknown hotspot "constructor" on "a".',
+  );
+
+  expect(getLayout({ ...base, screenIds: ['constructor'] })).toEqual({
+    constructor: { x: 32, y: 32 },
+  });
+});
+
 it('validates flows against screen manifests', () => {
   expect(validateFlow(base, screens)).toEqual([]);
   expect(validateFlow({ ...base, startScreenId: 'missing' }, screens)).toContain('Unknown start screen "missing".');
