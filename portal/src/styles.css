@@ -230,3 +230,23 @@
     -moz-osx-font-smoothing: grayscale;
   }
 }
+
+:focus-visible {
+  outline: 2px solid var(--loq-ring);
+  outline-offset: 2px;
+}
+
+[data-show-hotspots='true'] [data-hotspot] {
+  outline: 2px dashed var(--loq-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
