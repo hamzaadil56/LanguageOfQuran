@@ -21,6 +21,13 @@ const GROUP_ORDER: Record<ScreenManifest['group'], number> = {
   new: 3,
 };
 
+export const SCREEN_GROUP_LABELS: Record<ScreenManifest['group'], string> = {
+  onboarding: 'Onboarding',
+  course: 'Course map',
+  lesson: 'Lesson',
+  new: 'New screens',
+};
+
 function folderFromKey(key: string, pattern: RegExp): string | null {
   const normalized = key.startsWith('.') ? key : `./${key}`;
   return pattern.exec(normalized)?.[1] ?? null;
