@@ -27,7 +27,7 @@ export function AppShell() {
                   end={item.end}
                   className={({ isActive }) =>
                     [
-                      'block rounded-md px-3 py-2 font-sans text-14 font-semibold leading-body transition',
+                      'flex min-h-11 items-center rounded-md px-3 py-2 font-sans text-14 font-semibold leading-body transition',
                       isActive
                         ? 'bg-on-primary-subtle text-on-primary'
                         : 'text-on-primary-muted hover:bg-on-primary-subtle hover:text-on-primary',

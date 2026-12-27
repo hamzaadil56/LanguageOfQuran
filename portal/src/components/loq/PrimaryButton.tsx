@@ -20,7 +20,7 @@ export function PrimaryButton({
       onClick={onClick}
       disabled={disabled}
       className={[
-        'flex min-h-[54px] flex-row-reverse items-center justify-center gap-2 rounded-lg px-5 font-arabic text-16 font-semibold leading-arabic shadow-sm transition active:scale-[0.988] disabled:cursor-not-allowed disabled:shadow-none',
+        'flex min-h-[54px] flex-row items-center justify-center gap-2 rounded-lg px-5 font-arabic text-16 font-semibold leading-arabic shadow-sm transition active:scale-[0.988] disabled:cursor-not-allowed disabled:shadow-none',
         disabled ? 'bg-muted text-on-accent' : 'bg-accent text-on-accent',
         className,
       ].join(' ')}

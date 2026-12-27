@@ -6,7 +6,7 @@ interface CompletionToastProps {
 }
 
 const toastClassName =
-  'flex w-full flex-row-reverse items-center gap-3 rounded-xl border border-on-primary-border bg-brand px-4 py-3 text-start text-on-primary shadow-md';
+  'flex w-full flex-row items-center gap-3 rounded-xl border border-on-primary-border bg-brand px-4 py-3 text-start text-on-primary shadow-md';
 
 export function CompletionToast({ title, xp, hotspot, onClick }: CompletionToastProps) {
   const content = (
@@ -28,7 +28,7 @@ export function CompletionToast({ title, xp, hotspot, onClick }: CompletionToast
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
       </span>
-      <span className="flex min-w-0 flex-1 flex-col items-end">
+      <span className="flex min-w-0 flex-1 flex-col items-start">
         <span className="font-arabic text-16 font-bold leading-arabic text-on-primary">{title}</span>
         <span className="font-arabic-label text-12 leading-body text-on-primary-muted">اگلا پڑاؤ کھل گیا</span>
       </span>

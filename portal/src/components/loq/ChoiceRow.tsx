@@ -8,7 +8,7 @@ interface ChoiceRowProps {
 
 export function ChoiceRow({ label, selected = false, onClick, hotspot, disabled = false }: ChoiceRowProps) {
   const className = [
-    'flex min-h-[58px] w-full flex-row-reverse items-center gap-3 rounded-md border-[1.5px] px-4 py-3 text-right font-arabic text-16 leading-arabic text-primary',
+    'flex min-h-[58px] w-full flex-row items-center gap-3 rounded-md border-[1.5px] px-4 py-3 text-right font-arabic text-16 leading-arabic text-primary',
     selected ? 'border-accent-border bg-accent-soft font-semibold' : 'border-border bg-background',
   ].join(' ');
 

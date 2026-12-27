@@ -33,12 +33,12 @@ export function LanguageOptionCard({
         aria-disabled="true"
         className="rounded-lg border-[1.5px] border-border bg-neutral-surface p-4 opacity-70"
       >
-        <div className="flex flex-row-reverse items-center gap-3">
+        <div className="flex flex-row items-center gap-3">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-neutral-surface-strong">
             <span className="font-sans text-20 font-bold leading-body text-muted-foreground">{glyph}</span>
           </div>
-          <div className="flex min-w-0 flex-1 flex-col items-end">
-            <div className="flex flex-row-reverse items-center gap-2">
+          <div className="flex min-w-0 flex-1 flex-col items-start">
+            <div className="flex flex-row items-center gap-2">
               <span className="font-sans text-18 font-bold leading-body text-neutral-700">{name}</span>
               {badge ? (
                 <span className="rounded-full bg-primary-soft-strong px-2 py-0.5 font-arabic-label text-12 font-semibold leading-body text-neutral-700">
@@ -55,7 +55,7 @@ export function LanguageOptionCard({
   }
 
   const content: ReactNode = (
-    <div className="flex flex-row-reverse items-center gap-3">
+    <div className="flex flex-row items-center gap-3">
       <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-brand">
         <span
           className={
@@ -67,7 +67,7 @@ export function LanguageOptionCard({
           {glyph}
         </span>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col items-end">
+      <div className="flex min-w-0 flex-1 flex-col items-start">
         <span className="font-arabic text-20 font-bold leading-arabic text-primary">{name}</span>
         <span className="mt-1 font-arabic-label text-13 leading-arabic text-neutral-700">{description}</span>
       </div>
