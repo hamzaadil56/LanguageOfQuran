@@ -12,6 +12,15 @@ it('wires back and continue hotspots on onboarding frames', () => {
   expect(onHotspot.mock.calls.map(([id]) => id)).toEqual(['back', 'continue']);
 });
 
+it('makes the splash continue button span the full phone viewport', () => {
+  const { container } = render(<SplashScreen onHotspot={vi.fn()} />);
+  const button = container.querySelector('[data-hotspot="continue"]')!;
+  const root = button.parentElement!;
+  expect(root.className).toContain('min-h-full');
+  expect(root.className).toContain('flex-col');
+  expect(button.className).toContain('flex-1');
+});
+
 it('renders splash and plan with their primary hotspot', () => {
   const onHotspot = vi.fn();
   const splash = render(<SplashScreen onHotspot={onHotspot} />);

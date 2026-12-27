@@ -3,7 +3,7 @@ import { LogoMark } from '../../../components/loq/LogoMark';
 
 export default function SplashScreen({ onHotspot }: ScreenProps) {
   return (
-    <div dir="rtl" className="relative min-h-full overflow-hidden bg-brand text-on-primary">
+    <div dir="rtl" className="relative flex min-h-full flex-col overflow-hidden bg-brand text-on-primary">
       <span aria-hidden="true" className="absolute -right-[100px] -top-[110px] size-[260px] rounded-full bg-on-primary-subtle" />
       <span aria-hidden="true" className="absolute -bottom-[70px] -left-20 size-[180px] rounded-full bg-accent-soft" />
       <button
@@ -11,7 +11,7 @@ export default function SplashScreen({ onHotspot }: ScreenProps) {
         data-hotspot="continue"
         aria-label="آگے بڑھیں"
         onClick={() => onHotspot('continue')}
-        className="relative flex min-h-full w-full flex-col items-center justify-center px-6 py-8 text-center"
+        className="relative flex w-full flex-1 flex-col items-center justify-center px-6 py-8 text-center"
       >
         <LogoMark />
         <span className="mt-5 font-arabic text-32 font-bold leading-arabic text-on-primary">زبانِ قرآن</span>
