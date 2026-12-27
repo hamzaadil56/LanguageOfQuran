@@ -81,7 +81,7 @@ export default function ScreenDetailPage() {
 
       <div className="flex min-w-0 flex-1 flex-col gap-6">
         <header className="flex flex-col gap-3">
-          <Link to="/" className="font-sans text-14 font-semibold text-on-canvas-muted underline">
+          <Link to="/" className="inline-flex min-h-11 w-fit items-center font-sans text-14 font-semibold text-on-canvas-muted underline">
             Back to screens
           </Link>
           <h1 className="font-sans text-24 font-bold leading-body text-on-canvas">{title}</h1>
@@ -132,7 +132,7 @@ export default function ScreenDetailPage() {
             <ul className="flex flex-col gap-2 font-sans text-14">
               {containingFlows.map(flow => (
                 <li key={flow.id}>
-                  <Link to={`/flows/${flow.id}`} className="font-semibold text-on-canvas underline">
+                  <Link to={`/flows/${flow.id}`} className="inline-flex min-h-11 items-center font-semibold text-on-canvas underline">
                     {flow.name}
                   </Link>
                 </li>

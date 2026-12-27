@@ -406,7 +406,7 @@ export default function RequestsPage() {
                     <dt className="font-semibold">Created</dt>
                     <dd className="text-on-canvas">{formatDate(request.createdAt)}</dd>
                   </dl>
-                  <pre className="overflow-x-auto rounded-md bg-canvas px-3 py-2 font-mono text-12 leading-body text-on-canvas">
+                  <pre className="whitespace-pre-wrap break-all rounded-md bg-canvas px-3 py-2 font-mono text-12 leading-body text-on-canvas">
                     <code>{buildAgentPrompt(request)}</code>
                   </pre>
                   <div>

@@ -10,7 +10,7 @@ export function PhoneThumbnail({ children, theme = 'light' }: PhoneThumbnailProp
   return (
     <div aria-hidden="true" inert className="h-[466px] w-[221px] overflow-hidden">
       <div className="origin-top-left scale-[0.56]">
-        <PhoneFrame theme={theme}>{children}</PhoneFrame>
+        <PhoneFrame theme={theme} responsive={false}>{children}</PhoneFrame>
       </div>
     </div>
   );

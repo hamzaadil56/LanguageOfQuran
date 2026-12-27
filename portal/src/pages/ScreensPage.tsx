@@ -52,7 +52,7 @@ export default function ScreensPage() {
             <h2 id={headingId} className="font-sans text-18 font-semibold leading-body text-on-canvas">
               {SCREEN_GROUP_LABELS[group]}
             </h2>
-            <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
               {entries.map(({ manifest, Component }) => (
                 <li key={manifest.id}>
                   <Link

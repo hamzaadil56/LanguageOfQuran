@@ -1,6 +1,6 @@
 # Language of Quran
 
-Monorepo for the Language of Quran learning platform: a React Native learner app, a Fastify adaptive learning backend, a Next.js Admin Content Studio, and shared Zod/TypeScript contracts.
+Monorepo for the Language of Quran learning platform: a React Native learner app, a Fastify adaptive learning backend, a Next.js Admin Content Studio, shared Zod/TypeScript contracts, and a local Mobile Design Portal for mirroring screens, editing flows, and handing design requests to the agent.
 
 ## Repository structure
 
@@ -23,6 +23,10 @@ Monorepo for the Language of Quran learning platform: a React Native learner app
 │   ├── src/components/        # flow/activity editors, preview simulator, workflow panels
 │   └── package.json
 ├── packages/contracts/        # @loq/contracts — shared Zod schemas & TypeScript types
+├── portal/                    # @loq/portal — Vite design portal: screen frames, flows, requests, handoffs
+│   ├── src/screens/frames/    # 34 mirrored screens (screen.tsx + manifest.json each)
+│   ├── src/flows/             # click-through flow JSON
+│   └── server/                # dev-only file API (flows, requests, handoffs)
 ├── docs/                      # architecture, design, prototype notes, engine documentation
 ├── package.json               # npm workspaces + root scripts
 └── package-lock.json
@@ -36,6 +40,7 @@ Each workspace has its own `package.json`, source tree, and tests. Dependencies 
 - **Backend:** Fastify 5, Drizzle ORM, PostgreSQL, Zod 4, JWT, Vitest
 - **Admin:** Next.js 16 App Router, React 19, TypeScript
 - **Contracts:** Zod 4 schemas and inferred types shared across all workspaces
+- **Portal:** Vite 8, React 19, Tailwind CSS 4, React Router 7, Zod 4, Vitest
 
 ## Quick start
 
@@ -67,6 +72,7 @@ Default database URL: `postgres://localhost:5432/language_of_quran`.
 ```bash
 npm run dev:server          # API at http://localhost:4000 (docs at /api/docs)
 npm run dev:admin           # Admin Studio at http://localhost:3000
+npm run dev:portal          # Mobile Design Portal at http://localhost:4100 (dev-only file API)
 npm start                   # Metro bundler for the mobile app
 npm run ios                 # or: npm run android
 ```
@@ -94,6 +100,7 @@ All commands can be run from the repository root:
 | `npm test` / `npm run typecheck` | Shortcuts for the mobile workspace |
 | `npm run dev:server` / `npm run test:server` / `npm run typecheck:server` | API dev server / Vitest / TypeScript check |
 | `npm run dev:admin` / `npm run build:admin` / `npm run typecheck:admin` | Admin dev server / build / TypeScript check |
+| `npm run dev:portal` / `npm run build:portal` / `npm run test:portal` / `npm run typecheck:portal` | Design portal dev server (port 4100) / build / Vitest / TypeScript check |
 | `npm run build:contracts` | Build shared contracts |
 | `npm run db:generate` / `npm run db:migrate` / `npm run db:seed` | Drizzle migration + seed commands |
 | `npm run lint` | Lint the mobile workspace |
@@ -107,5 +114,7 @@ Workspace commands can also be run directly, e.g. `npm run test -w @loq/mobile`,
 - [Design](docs/DESIGN.md) — visual system, tokens, and UX principles
 - [Prototype notes](docs/PROTOTYPE.md) — early prototype scope and decisions
 - [Mobile app README](mobile/README.md) — detailed mobile prototype and product overview
+- [Mobile Design Portal](portal/README.md) — running the portal, screen/hotspot protocol, flow JSON contract, file API, and the design request and handoff loop
+- [Mobile handoff guide](portal/docs/mobile-handoff.md) — mapping portal frames (Tailwind) to the React Native mobile app, with target files and checklist
 
 API reference: <http://localhost:4000/api/docs> (OpenAPI JSON at `/api/openapi.json`).
