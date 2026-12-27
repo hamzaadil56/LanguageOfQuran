@@ -41,6 +41,21 @@ it('navigates hotspots, supports back/restart, and reports unconnected hotspots'
   expect(screen.getByText('Screen A')).toBeInTheDocument();
 });
 
+it('shows an alert for an edge to an unregistered screen without crashing', () => {
+  const brokenFlow: FlowDefinition = {
+    ...flow,
+    screenIds: ['a', 'c'],
+    edges: [{ id: 'a::go', from: 'a', hotspot: 'go', to: 'c' }],
+  };
+  render(<FlowPlayer flow={brokenFlow} screens={screens} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Go to B' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('Screen "c" is not registered.');
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+  expect(screen.getByText('Screen A')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
 it('toggles theme, hotspot outlines, and honours an initial screen', () => {
   const { container } = render(<FlowPlayer flow={flow} screens={screens} initialScreenId="b" initialTheme="dark" />);
   expect(screen.getByText('Screen B')).toBeInTheDocument();
