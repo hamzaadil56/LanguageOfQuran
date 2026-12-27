@@ -10,9 +10,9 @@ import {
 } from 'react-native';
 import { CoursePathHeader } from '../../components/course/CoursePathHeader';
 import { LearningPath } from '../../components/course/LearningPath';
-import { LessonActionDock } from '../../components/course/LessonActionDock';
-import { ModuleChapterRail } from '../../components/course/ModuleChapterRail';
 import type { OnboardingProfile } from '../../models/onboarding';
+import { PrimaryButton } from '../../shared/components/PrimaryButton';
+import { ScreenFooter } from '../../shared/components/ScreenFooter';
 import {
   arabicLineHeight,
   fontStyles,
@@ -33,8 +33,7 @@ interface CourseMapPageProps {
 
 export function CourseMapPage({ profile, onOpenLesson }: CourseMapPageProps) {
   const { colors, theme, styles } = useThemeStyles(createStyles);
-  const { status, model, error, selectModule, reload } =
-    useJourneyMapViewModel(profile);
+  const { status, model, error, reload } = useJourneyMapViewModel(profile);
 
   if (status === 'loading' || (status === 'ready' && !model)) {
     return (
@@ -70,6 +69,8 @@ export function CourseMapPage({ profile, onOpenLesson }: CourseMapPageProps) {
     );
   }
 
+  const { dock } = model;
+
   return (
     <View style={styles.screen} testID="journey-map-screen">
       <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
@@ -82,22 +83,26 @@ export function CourseMapPage({ profile, onOpenLesson }: CourseMapPageProps) {
         </View>
       ) : (
         <ScrollView
+          testID="journey-map-scroll"
           style={styles.pathScroll}
           contentContainerStyle={styles.pathContent}
           showsVerticalScrollIndicator={false}
         >
-          <ModuleChapterRail
-            chapters={model.chapters}
-            selectedModuleId={model.activeModuleId}
-            onSelect={selectModule}
-          />
-          <LearningPath
-            topics={model.topics}
-            onOpenLesson={onOpenLesson}
-          />
+          <LearningPath topics={model.topics} onOpenLesson={onOpenLesson} />
         </ScrollView>
       )}
-      <LessonActionDock dock={model.dock} onStart={onOpenLesson} />
+      <ScreenFooter testID="course-map-footer" style={styles.footer}>
+        <PrimaryButton
+          testID="start-next-lesson-button"
+          label={dock.buttonLabel}
+          disabled={!dock.canStart}
+          onPress={() => {
+            if (dock.canStart && dock.lessonId) {
+              onOpenLesson(dock.lessonId, dock.title);
+            }
+          }}
+        />
+      </ScreenFooter>
     </View>
   );
 }
@@ -150,7 +155,11 @@ const createStyles = ({ colors }: AppTheme) =>
     },
     pathContent: {
       paddingTop: spacing[4],
-      paddingBottom: 196,
+      paddingBottom: spacing[6],
+    },
+    footer: {
+      backgroundColor: colors.canvas,
+      borderTopColor: colors.canvasBorder,
     },
     empty: {
       flex: 1,

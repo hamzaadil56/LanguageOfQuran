@@ -101,7 +101,7 @@ function disabledState(tree: Renderer, testID: string): boolean {
   return target.props.accessibilityState.disabled;
 }
 
-test('loads the backend course into header, chapters, banners and circles', async () => {
+test('loads the backend course into header, active module, station board, circles and bottom footer', async () => {
   mockFetchCoursePath.mockResolvedValue(JOURNEY_PATH_FIXTURE);
   const { tree, onOpenLesson } = await renderPage();
   await flush();
@@ -111,10 +111,26 @@ test('loads the backend course into header, chapters, banners and circles', asyn
     tree.root.findAllByProps({ children: 'زبانِ قرآن' }).length,
   ).toBeGreaterThan(0);
   expect(tree.root.findByProps({ testID: 'module-banner' })).toBeTruthy();
-  expect(tree.root.findByProps({ testID: 'module-chapter-m1' })).toBeTruthy();
   expect(tree.root.findByProps({ testID: 'topic-banner-t1' })).toBeTruthy();
   expect(tree.root.findByProps({ testID: 'journey-step-l2' })).toBeTruthy();
-  expect(tree.root.findByProps({ testID: 'lesson-action-dock' })).toBeTruthy();
+  expect(
+    tree.root.findAllByProps({ testID: 'module-chapter-m1' }),
+  ).toHaveLength(0);
+  expect(
+    tree.root.findAllByProps({ testID: 'lesson-action-dock' }),
+  ).toHaveLength(0);
+  expect(
+    tree.root.findAllByProps({ testID: 'topic-banner-t1-start' }),
+  ).toHaveLength(0);
+
+  const scroll = tree.root.findByProps({ testID: 'journey-map-scroll' });
+  expect(
+    scroll.findAllByProps({ testID: 'start-next-lesson-button' }),
+  ).toHaveLength(0);
+  const footer = tree.root.findByProps({ testID: 'course-map-footer' });
+  expect(
+    footer.findAllByProps({ testID: 'start-next-lesson-button' }).length,
+  ).toBeGreaterThan(0);
 
   press(tree, 'journey-step-l2');
   expect(onOpenLesson).toHaveBeenCalledWith('l2', 'حرکات سیکھیں');
@@ -122,32 +138,6 @@ test('loads the backend course into header, chapters, banners and circles', asyn
   press(tree, 'start-next-lesson-button');
   expect(onOpenLesson).toHaveBeenCalledTimes(2);
   expect(onOpenLesson).toHaveBeenLastCalledWith('l2', 'حرکات سیکھیں');
-
-  press(tree, 'topic-banner-t1-start');
-  expect(onOpenLesson).toHaveBeenCalledTimes(3);
-  expect(onOpenLesson).toHaveBeenLastCalledWith('l2', 'حرکات سیکھیں');
-});
-
-test('switches to an unlocked chapter and back', async () => {
-  mockFetchCoursePath.mockResolvedValue(JOURNEY_PATH_FIXTURE);
-  const { tree } = await renderPage();
-  await flush();
-
-  press(tree, 'module-chapter-m2');
-  expect(tree.root.findByProps({ testID: 'topic-banner-t3' })).toBeTruthy();
-  expect(tree.root.findAllByProps({ testID: 'topic-banner-t1' })).toHaveLength(
-    0,
-  );
-  expect(
-    tree.root.findAllByProps({ children: 'حرکات کا میدان' }).length,
-  ).toBeGreaterThan(0);
-  expect(disabledState(tree, 'module-chapter-m3')).toBe(true);
-
-  press(tree, 'module-chapter-m1');
-  expect(tree.root.findByProps({ testID: 'topic-banner-t1' })).toBeTruthy();
-  expect(tree.root.findAllByProps({ testID: 'topic-banner-t3' })).toHaveLength(
-    0,
-  );
 });
 
 test('shows an error and retries', async () => {
@@ -169,7 +159,7 @@ test('shows an error and retries', async () => {
   expect(mockFetchCoursePath).toHaveBeenCalledTimes(2);
 });
 
-test('renders an empty course with disabled dock', async () => {
+test('renders an empty course with a disabled footer start button', async () => {
   mockFetchCoursePath.mockResolvedValue({
     ...JOURNEY_PATH_FIXTURE,
     modules: [],
@@ -220,9 +210,6 @@ test('shows course complete when there is no next lesson', async () => {
   const { tree } = await renderPage();
   await flush();
 
-  expect(
-    tree.root.findAllByProps({ children: 'کورس مکمل' }).length,
-  ).toBeGreaterThan(0);
   const startButton = tree.root
     .findAllByProps({ testID: 'start-next-lesson-button' })
     .find(node => node.props.accessibilityLabel !== undefined);

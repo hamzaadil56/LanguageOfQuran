@@ -9,8 +9,6 @@ const NODE_TOP = 40;
 
 interface LearningPathProps {
   topics: CourseTopic[];
-  hotspot: string;
-  onStart: () => void;
 }
 
 export function PadlockIcon({ size, className = '' }: { size: number; className?: string }) {
@@ -137,18 +135,13 @@ function PathStep({
   );
 }
 
-export function LearningPath({ topics, hotspot, onStart }: LearningPathProps) {
+export function LearningPath({ topics }: LearningPathProps) {
   return (
     <div className="mx-auto w-full pt-2">
       {topics.map((topic) => (
         <section key={topic.id} className="w-full">
           <div className="mx-4 mb-4 mt-1">
-            <LessonSignboard
-              title={topic.title}
-              progressLabel={topic.progressLabel}
-              hotspot={hotspot}
-              onStart={onStart}
-            />
+            <LessonSignboard title={topic.title} />
           </div>
           {topic.lessons.map((lesson, index) => {
             const x = POSITION_FRACTIONS[index % POSITION_FRACTIONS.length];

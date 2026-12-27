@@ -8,18 +8,21 @@ interface ScreenFooterProps {
   children: React.ReactNode;
   overlay?: boolean;
   style?: ViewStyle;
+  testID?: string;
 }
 
 export function ScreenFooter({
   children,
   overlay = false,
   style,
+  testID,
 }: ScreenFooterProps) {
   const insets = useSafeAreaInsets();
   const { styles } = useThemeStyles(createStyles);
 
   return (
     <View
+      testID={testID}
       style={[
         styles.screenFooter,
         overlay && styles.overlayFooter,

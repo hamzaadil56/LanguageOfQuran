@@ -1,10 +1,11 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
+import { StyleSheet } from 'react-native';
 import { buildJourneyMap } from '../src/models/journey/journeyMap';
-import { ModuleChapterRail } from '../src/components/course/ModuleChapterRail';
 import { TopicBanner } from '../src/components/course/TopicBanner';
-import { getSignboardMetrics } from '../src/components/course/signboard/signboardTheme';
+import { LessonSignboard } from '../src/components/course/signboard/LessonSignboard';
 import { ThemeProvider } from '../src/shared/theme/ThemeProvider';
+import { lightColors, radii } from '../src/shared/theme/tokens';
 import { JOURNEY_PATH_FIXTURE } from './fixtures/journeyPath';
 
 type Renderer = ReactTestRenderer.ReactTestRenderer;
@@ -44,120 +45,88 @@ function hasText(view: Renderer, testID: string, text: string): boolean {
     .some(node => node.props.children === text);
 }
 
-function isDisabled(view: Renderer, testID: string): boolean {
-  return view.root
-    .findAllByProps({ testID })
-    .some(node => node.props.accessibilityState?.disabled === true);
+function byTestID(view: Renderer, testID: string) {
+  return view.root.findAllByProps({ testID })[0];
 }
 
-function press(view: Renderer, testID: string) {
-  const target = view.root
-    .findAllByProps({ testID })
-    .find(node => typeof node.props.onPress === 'function');
-  if (!target) {
-    throw new Error(`No pressable found for ${testID}`);
-  }
-  ReactTestRenderer.act(() => {
-    target.props.onPress();
-  });
+function styleOf(view: Renderer, testID: string) {
+  return StyleSheet.flatten(byTestID(view, testID).props.style);
 }
 
-test('topic signboard mounts a framed board between vertical pillars and starts the next lesson', async () => {
+test('topic signboard renders a 3D banner with extruded depth, beveled face, and two shaded cylindrical rods', async () => {
   const map = buildJourneyMap(JOURNEY_PATH_FIXTURE);
-  const t1 = map.topics[0];
-  const onStart = jest.fn();
-  const view = await render(
-    <TopicBanner topic={t1} width={360} onStart={onStart} />,
-  );
+  const view = await render(<TopicBanner topic={map.topics[0]} width={360} />);
 
   [
     'topic-banner-t1',
-    'topic-banner-t1-pole-left',
-    'topic-banner-t1-pole-right',
-    'topic-banner-t1-board',
-    'topic-banner-t1-surface',
-    'topic-banner-t1-bracket-left-top',
-    'topic-banner-t1-bracket-left-bottom',
-    'topic-banner-t1-bracket-right-top',
-    'topic-banner-t1-bracket-right-bottom',
-    'topic-banner-t1-ornament-left',
-    'topic-banner-t1-ornament-right',
+    'topic-banner-t1-banner',
+    'topic-banner-t1-banner-depth',
+    'topic-banner-t1-banner-highlight',
+    'topic-banner-t1-banner-shade',
+    'topic-banner-t1-rod-left',
+    'topic-banner-t1-rod-right',
   ].forEach(testID => {
     expect(hasTestID(view, testID)).toBe(true);
   });
 
   expect(hasText(view, 'topic-banner-t1-title', 'حروف و حرکات')).toBe(true);
-  expect(hasText(view, 'topic-banner-t1-progress', '۱ از ۳ مکمل')).toBe(true);
-  expect(hasText(view, 'topic-banner-t1-start-label', 'شروع')).toBe(true);
-  expect(
-    view.root
-      .findAllByProps({ testID: 'topic-banner-t1-start' })
-      .some(node => node.props.accessibilityState?.disabled === false),
-  ).toBe(true);
-  expect(
-    view.root
-      .findAllByProps({ testID: 'topic-banner-t1-start' })
-      .some(node => String(node.props.accessibilityLabel).includes('شروع')),
-  ).toBe(true);
+  expect(hasTestID(view, 'topic-banner-t1-start')).toBe(false);
+  expect(hasTestID(view, 'topic-banner-t1-progress')).toBe(false);
+  expect(hasTestID(view, 'topic-banner-t1-pole-left')).toBe(false);
+  expect(hasTestID(view, 'topic-banner-t1-bracket-left-top')).toBe(false);
+  expect(hasTestID(view, 'topic-banner-t1-ornament-left')).toBe(false);
 
-  press(view, 'topic-banner-t1-start');
-  expect(onStart).toHaveBeenCalledWith('l2', 'حرکات سیکھیں');
+  const bannerStyle = styleOf(view, 'topic-banner-t1-banner');
+  expect(bannerStyle.borderWidth).toBe(2);
+  expect(bannerStyle.borderColor).toBe(lightColors.onCanvas);
+  expect(bannerStyle.borderRadius).toBe(radii.lg);
+  expect(bannerStyle.minHeight).toBe(66);
+  expect(bannerStyle.overflow).toBe('hidden');
+
+  const depthStyle = styleOf(view, 'topic-banner-t1-banner-depth');
+  expect(depthStyle.backgroundColor).toBe(lightColors.canvasShadow);
+  expect(depthStyle.transform).toEqual([{ translateX: 4 }, { translateY: 6 }]);
+
+  const highlightStyle = styleOf(view, 'topic-banner-t1-banner-highlight');
+  expect(highlightStyle.backgroundColor).toBe(lightColors.onPrimary);
+  const shadeStyle = styleOf(view, 'topic-banner-t1-banner-shade');
+  expect(shadeStyle.backgroundColor).toBe(lightColors.canvasShadow);
+
+  ['left', 'right'].forEach(side => {
+    const prefix = `topic-banner-t1-rod-${side}`;
+    expect(styleOf(view, prefix).width).toBe(16);
+    expect(styleOf(view, prefix).height).toBe(44);
+    expect(hasTestID(view, `${prefix}-highlight`)).toBe(true);
+    expect(hasTestID(view, `${prefix}-shade`)).toBe(true);
+    expect(hasTestID(view, `${prefix}-shadow`)).toBe(true);
+    const collarStyle = styleOf(view, `${prefix}-collar`);
+    expect(collarStyle.backgroundColor).toBe(lightColors.accent);
+    expect(collarStyle.borderColor).toBe(lightColors.onCanvas);
+    expect(collarStyle.borderWidth).toBe(2);
+  });
 });
 
-test('topic signboard disables its start action for locked and completed topics', async () => {
+test('topic signboard stays presentational for locked and completed topics', async () => {
   const map = buildJourneyMap(JOURNEY_PATH_FIXTURE);
-  const onStart = jest.fn();
-
-  let view = await render(
-    <TopicBanner topic={map.topics[1]} width={360} onStart={onStart} />,
-  );
-  expect(isDisabled(view, 'topic-banner-t2-start')).toBe(true);
+  let view = await render(<TopicBanner topic={map.topics[1]} width={360} />);
+  expect(hasText(view, 'topic-banner-t2-title', 'تلفظ اور شکلیں')).toBe(true);
+  expect(hasTestID(view, 'topic-banner-t2-start')).toBe(false);
 
   const m2 = buildJourneyMap(JOURNEY_PATH_FIXTURE, {
     selectedModuleId: 'm2',
   });
-  view = await renderFresh(
-    <TopicBanner topic={m2.topics[0]} width={360} onStart={onStart} />,
-  );
-  expect(isDisabled(view, 'topic-banner-t3-start')).toBe(true);
-  expect(onStart).not.toHaveBeenCalled();
+  view = await renderFresh(<TopicBanner topic={m2.topics[0]} width={360} />);
+  expect(hasText(view, 'topic-banner-t3-title', 'زبر زیر پیش')).toBe(true);
+  expect(hasTestID(view, 'topic-banner-t3-start')).toBe(false);
 });
 
-test('signboard metrics keep pillars at the edges and adapt the board for narrow phones', () => {
-  const regular = getSignboardMetrics(361);
-  const compact = getSignboardMetrics(288);
-
-  expect(regular.boardLeft).toBe(27);
-  expect(regular.boardWidth).toBe(361 - 27 * 2);
-  expect(regular.compact).toBe(false);
-  expect(compact.boardWidth).toBe(288 - 27 * 2);
-  expect(compact.compact).toBe(true);
-  expect(compact.startButtonWidth).toBeLessThan(regular.startButtonWidth);
-  expect(compact.titleFontSize).toBeLessThan(regular.titleFontSize);
-});
-
-test('chapter rail selects unlocked chapters and disables locked ones', async () => {
-  const map = buildJourneyMap(JOURNEY_PATH_FIXTURE);
-  const onSelect = jest.fn();
+test('signboard adapts its width for narrow phones', async () => {
   const view = await render(
-    <ModuleChapterRail
-      chapters={map.chapters}
-      selectedModuleId="m1"
-      onSelect={onSelect}
+    <LessonSignboard
+      title="حروف و حرکات"
+      width={288}
+      testIDPrefix="signboard"
     />,
   );
-  const m1 = view.root.findAllByProps({ testID: 'module-chapter-m1' })[0];
-  const m2 = view.root.findAllByProps({ testID: 'module-chapter-m2' })[0];
-  const m3 = view.root.findAllByProps({ testID: 'module-chapter-m3' })[0];
-  expect(m1.props.accessibilityState).toMatchObject({
-    selected: true,
-    disabled: false,
-  });
-  expect(m3.props.accessibilityState).toMatchObject({ disabled: true });
-  expect(typeof m2.props.onPress).toBe('function');
-  ReactTestRenderer.act(() => {
-    m2.props.onPress();
-  });
-  expect(onSelect).toHaveBeenCalledWith('m2');
-  expect(m3.props.accessibilityState).toMatchObject({ disabled: true });
+  expect(styleOf(view, 'signboard').width).toBe(288);
 });

@@ -1,0 +1,12 @@
+{
+  "id": "req-my67dkci-673f",
+  "title": "Make this 2d station board into 3D look!",
+  "requirements": "Right now the station board looks 2D make into 3D with the current packages you can use if you can't create with the current packages we are using, so tell me before implementing it.",
+  "references": [
+    "course-map"
+  ],
+  "flowId": null,
+  "attachTo": null,
+  "createdAt": "2026-12-27T18:49:56.802Z",
+  "status": "done"
+}

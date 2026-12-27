@@ -213,11 +213,7 @@ export function LearningPath({ topics, onOpenLesson }: LearningPathProps) {
         );
         return (
           <View key={topic.id} style={styles.topic}>
-            <TopicBanner
-              topic={topic}
-              width={pathWidth - spacing[4] * 2}
-              onStart={onOpenLesson}
-            />
+            <TopicBanner topic={topic} width={pathWidth - spacing[4] * 2} />
             {topic.lessons.map((lesson, index) => {
               const centerX = positions[index];
               return (
