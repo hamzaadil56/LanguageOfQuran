@@ -6,7 +6,8 @@
     "packages/*",
     "server",
     "admin",
-    "mobile"
+    "mobile",
+    "portal"
   ],
   "scripts": {
     "android": "npm run android -w @loq/mobile --",
@@ -20,6 +21,10 @@
     "build:contracts": "npm run build -w @loq/contracts",
     "dev:server": "npm run dev -w @loq/server",
     "dev:admin": "npm run dev -w @loq/admin",
+    "dev:portal": "npm run dev -w @loq/portal",
+    "build:portal": "npm run build -w @loq/portal",
+    "test:portal": "npm run test -w @loq/portal",
+    "typecheck:portal": "npm run typecheck -w @loq/portal",
     "test:server": "npm run test -w @loq/server",
     "typecheck:server": "npm run typecheck -w @loq/server",
     "typecheck:admin": "npm run typecheck -w @loq/admin",

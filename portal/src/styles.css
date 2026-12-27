@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+
+  --loq-primary: #14213D;
+  --loq-brand: #14213D;
+  --loq-on-primary: #FFFFFF;
+  --loq-accent: #FCA311;
+  --loq-on-accent: #14213D;
+  --loq-background: #FFFFFF;
+  --loq-foreground: #14213D;
+  --loq-muted: #E5E5E5;
+  --loq-muted-foreground: #737373;
+  --loq-border: #E5E5E5;
+  --loq-ring: #14213D;
+  --loq-neutral-500: #737373;
+  --loq-neutral-700: #404040;
+  --loq-black: #000000;
+  --loq-on-primary-muted: rgba(255, 255, 255, 0.72);
+  --loq-on-primary-subtle: rgba(255, 255, 255, 0.12);
+  --loq-on-primary-border: rgba(255, 255, 255, 0.22);
+  --loq-primary-soft: rgba(20, 33, 61, 0.06);
+  --loq-primary-soft-strong: rgba(20, 33, 61, 0.12);
+  --loq-primary-border: rgba(20, 33, 61, 0.24);
+  --loq-accent-soft: rgba(252, 163, 17, 0.12);
+  --loq-accent-soft-strong: rgba(252, 163, 17, 0.22);
+  --loq-accent-border: rgba(252, 163, 17, 0.48);
+  --loq-neutral-surface: rgba(229, 229, 229, 0.38);
+  --loq-neutral-surface-strong: rgba(229, 229, 229, 0.68);
+  --loq-progress-track-on-primary: rgba(229, 229, 229, 0.26);
+  --loq-correct: #14213D;
+  --loq-correct-soft: rgba(20, 33, 61, 0.06);
+  --loq-correct-border: rgba(20, 33, 61, 0.24);
+  --loq-wrong: #404040;
+  --loq-wrong-soft: rgba(229, 229, 229, 0.5);
+  --loq-wrong-border: rgba(64, 64, 64, 0.28);
+  --loq-canvas: #F7F4EC;
+  --loq-canvas-alt: #EFE9DB;
+  --loq-canvas-surface: #FFFFFF;
+  --loq-canvas-surface-strong: #F2EDE1;
+  --loq-on-canvas: #14213D;
+  --loq-on-canvas-muted: #667085;
+  --loq-canvas-border: #D9D4C7;
+  --loq-canvas-shadow: #6D5B3C;
+  --loq-node-completed-face: #78CA3D;
+  --loq-node-completed-side: #60A12F;
+  --loq-node-completed-glyph: #FFFFFF;
+  --loq-node-active-face: #53AEF0;
+  --loq-node-active-side: #428BC1;
+  --loq-node-active-glyph: #FFFFFF;
+  --loq-node-locked-face: #D8D3C9;
+  --loq-node-locked-side: #B6B0A5;
+  --loq-node-locked-glyph: #77736B;
+  --loq-node-highlight: rgba(255, 255, 255, 0.58);
+  --loq-node-shadow: rgba(20, 33, 61, 0.24);
+  --loq-node-sheen: rgba(255, 255, 255, 0.14);
+  --loq-connector-completed: #67B836;
+  --loq-connector-locked: #B9B2A4;
+
+  --loq-shadow-sm: 0 1px 3px rgba(20,33,61,.08);
+  --loq-shadow-md: 0 4px 12px rgba(20,33,61,.12);
+}
+
+[data-theme='dark'] {
+  --loq-primary: #F5F7FB;
+  --loq-brand: #14213D;
+  --loq-on-primary: #FFFFFF;
+  --loq-accent: #FCA311;
+  --loq-on-accent: #14213D;
+  --loq-background: #091221;
+  --loq-foreground: #F5F7FB;
+  --loq-muted: #2B3850;
+  --loq-muted-foreground: #9CA9BE;
+  --loq-border: #2A3850;
+  --loq-ring: #FCA311;
+  --loq-neutral-500: #A4B0C4;
+  --loq-neutral-700: #D2DAE7;
+  --loq-black: #000000;
+  --loq-on-primary-muted: rgba(255, 255, 255, 0.72);
+  --loq-on-primary-subtle: rgba(255, 255, 255, 0.12);
+  --loq-on-primary-border: rgba(255, 255, 255, 0.22);
+  --loq-primary-soft: rgba(245, 247, 251, 0.08);
+  --loq-primary-soft-strong: rgba(245, 247, 251, 0.14);
+  --loq-primary-border: rgba(245, 247, 251, 0.26);
+  --loq-accent-soft: rgba(252, 163, 17, 0.14);
+  --loq-accent-soft-strong: rgba(252, 163, 17, 0.24);
+  --loq-accent-border: rgba(252, 163, 17, 0.52);
+  --loq-neutral-surface: #111D32;
+  --loq-neutral-surface-strong: #18263F;
+  --loq-progress-track-on-primary: rgba(255, 255, 255, 0.18);
+  --loq-correct: #71D89A;
+  --loq-correct-soft: rgba(113, 216, 154, 0.14);
+  --loq-correct-border: rgba(113, 216, 154, 0.38);
+  --loq-wrong: #F0B4A6;
+  --loq-wrong-soft: rgba(240, 180, 166, 0.14);
+  --loq-wrong-border: rgba(240, 180, 166, 0.38);
+  --loq-canvas: #081425;
+  --loq-canvas-alt: #0D1B31;
+  --loq-canvas-surface: #13223C;
+  --loq-canvas-surface-strong: #1A2C49;
+  --loq-on-canvas: #F6F8FC;
+  --loq-on-canvas-muted: #9BAAC1;
+  --loq-canvas-border: #263852;
+  --loq-canvas-shadow: #020712;
+  --loq-node-completed-face: #78CA3D;
+  --loq-node-completed-side: #60A12F;
+  --loq-node-completed-glyph: #FFFFFF;
+  --loq-node-active-face: #53AEF0;
+  --loq-node-active-side: #428BC1;
+  --loq-node-active-glyph: #FFFFFF;
+  --loq-node-locked-face: #2B3942;
+  --loq-node-locked-side: #19242B;
+  --loq-node-locked-glyph: #607680;
+  --loq-node-highlight: rgba(255, 255, 255, 0.42);
+  --loq-node-shadow: #01050D;
+  --loq-node-sheen: rgba(255, 255, 255, 0.1);
+  --loq-connector-completed: #62B440;
+  --loq-connector-locked: #52657F;
+
+  --loq-shadow-sm: 0 2px 4px rgba(0,0,0,.28);
+  --loq-shadow-md: 0 6px 14px rgba(0,0,0,.4);
+}
+
+@theme inline {
+  --color-primary: var(--loq-primary);
+  --color-brand: var(--loq-brand);
+  --color-on-primary: var(--loq-on-primary);
+  --color-accent: var(--loq-accent);
+  --color-on-accent: var(--loq-on-accent);
+  --color-background: var(--loq-background);
+  --color-foreground: var(--loq-foreground);
+  --color-muted: var(--loq-muted);
+  --color-muted-foreground: var(--loq-muted-foreground);
+  --color-border: var(--loq-border);
+  --color-ring: var(--loq-ring);
+  --color-neutral-500: var(--loq-neutral-500);
+  --color-neutral-700: var(--loq-neutral-700);
+  --color-black: var(--loq-black);
+  --color-on-primary-muted: var(--loq-on-primary-muted);
+  --color-on-primary-subtle: var(--loq-on-primary-subtle);
+  --color-on-primary-border: var(--loq-on-primary-border);
+  --color-primary-soft: var(--loq-primary-soft);
+  --color-primary-soft-strong: var(--loq-primary-soft-strong);
+  --color-primary-border: var(--loq-primary-border);
+  --color-accent-soft: var(--loq-accent-soft);
+  --color-accent-soft-strong: var(--loq-accent-soft-strong);
+  --color-accent-border: var(--loq-accent-border);
+  --color-neutral-surface: var(--loq-neutral-surface);
+  --color-neutral-surface-strong: var(--loq-neutral-surface-strong);
+  --color-progress-track-on-primary: var(--loq-progress-track-on-primary);
+  --color-correct: var(--loq-correct);
+  --color-correct-soft: var(--loq-correct-soft);
+  --color-correct-border: var(--loq-correct-border);
+  --color-wrong: var(--loq-wrong);
+  --color-wrong-soft: var(--loq-wrong-soft);
+  --color-wrong-border: var(--loq-wrong-border);
+  --color-canvas: var(--loq-canvas);
+  --color-canvas-alt: var(--loq-canvas-alt);
+  --color-canvas-surface: var(--loq-canvas-surface);
+  --color-canvas-surface-strong: var(--loq-canvas-surface-strong);
+  --color-on-canvas: var(--loq-on-canvas);
+  --color-on-canvas-muted: var(--loq-on-canvas-muted);
+  --color-canvas-border: var(--loq-canvas-border);
+  --color-canvas-shadow: var(--loq-canvas-shadow);
+  --color-node-completed-face: var(--loq-node-completed-face);
+  --color-node-completed-side: var(--loq-node-completed-side);
+  --color-node-completed-glyph: var(--loq-node-completed-glyph);
+  --color-node-active-face: var(--loq-node-active-face);
+  --color-node-active-side: var(--loq-node-active-side);
+  --color-node-active-glyph: var(--loq-node-active-glyph);
+  --color-node-locked-face: var(--loq-node-locked-face);
+  --color-node-locked-side: var(--loq-node-locked-side);
+  --color-node-locked-glyph: var(--loq-node-locked-glyph);
+  --color-node-highlight: var(--loq-node-highlight);
+  --color-node-shadow: var(--loq-node-shadow);
+  --color-node-sheen: var(--loq-node-sheen);
+  --color-connector-completed: var(--loq-connector-completed);
+  --color-connector-locked: var(--loq-connector-locked);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: "Noto Naskh Arabic", serif;
+  --font-arabic-label: "Noto Sans Arabic", sans-serif;
+
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-18: 18px;
+  --text-20: 20px;
+  --text-22: 22px;
+  --text-24: 24px;
+  --text-26: 26px;
+  --text-28: 28px;
+  --text-32: 32px;
+  --text-36: 36px;
+
+  --leading-body: 1.5;
+  --leading-arabic: 1.9;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+
+  --shadow-sm: var(--loq-shadow-sm);
+  --shadow-md: var(--loq-shadow-md);
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: #f2efe8;
+    color: var(--loq-on-canvas);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
