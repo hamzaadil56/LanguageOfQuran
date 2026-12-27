@@ -1,0 +1,13 @@
+{
+  "id": "course-map-error",
+  "title": "Course map error",
+  "group": "course",
+  "description": "Error state with a warning icon, the course load failure message and a retry button. Static copy, no sample data.",
+  "source": "mobile/src/pages/course/CourseMapPage.tsx",
+  "hotspots": [
+    {
+      "id": "retry",
+      "label": "دوبارہ کوشش کریں"
+    }
+  ]
+}

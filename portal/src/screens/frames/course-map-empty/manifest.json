@@ -1,0 +1,8 @@
+{
+  "id": "course-map-empty",
+  "title": "Course map empty",
+  "group": "course",
+  "description": "Empty state for a course with no published modules: the course header with sample course title and learner stats, plus the empty-state message. Learner stats are sample data.",
+  "source": "mobile/src/pages/course/CourseMapPage.tsx",
+  "hotspots": []
+}
