@@ -8,6 +8,7 @@ import {
   withNodePosition,
   type NodePosition,
 } from '../../lib/flowGraph';
+import { placeEdgeLabels } from '../../lib/edgeLabels';
 import type { FlowDefinition } from '../../lib/schemas';
 import type { ScreenEntry } from '../../lib/types';
 
@@ -119,6 +120,27 @@ export function FlowCanvas({ flow, screens, onChange }: FlowCanvasProps) {
   const stageWidth = Math.max(0, ...flowScreens.map(id => positionOf(id).x + NODE_WIDTH)) + STAGE_PADDING;
   const stageHeight = Math.max(0, ...flowScreens.map(id => positionOf(id).y + NODE_HEIGHT)) + STAGE_PADDING;
 
+  const drawnEdges = flow.edges.flatMap(edge => {
+    if (!Object.hasOwn(layout, edge.from) || !Object.hasOwn(layout, edge.to)) return [];
+    const from = positionOf(edge.from);
+    const to = positionOf(edge.to);
+    return [{
+      id: edge.id,
+      text: edge.hotspot,
+      x1: from.x + NODE_WIDTH,
+      y1: from.y + NODE_HEIGHT / 2,
+      x2: to.x,
+      y2: to.y + NODE_HEIGHT / 2,
+    }];
+  });
+  const obstacles = flowScreens.map(id => {
+    const position = positionOf(id);
+    const hotspotCount = hotspotsOf(screens, id).length;
+    const listHeight = hotspotCount > 0 ? 12 + 28 * Math.ceil(hotspotCount / 2) : 0;
+    return { x: position.x, y: position.y, width: NODE_WIDTH, height: NODE_HEIGHT + listHeight };
+  });
+  const labelCenters = placeEdgeLabels(drawnEdges, obstacles);
+
   function handlePointerDown(event: ReactPointerEvent<HTMLButtonElement>, id: string) {
     event.currentTarget.setPointerCapture?.(event.pointerId);
     setDrag({
@@ -157,23 +179,18 @@ export function FlowCanvas({ flow, screens, onChange }: FlowCanvasProps) {
                 <path d="M0,0 L10,5 L0,10 z" className="fill-stone-600" />
               </marker>
             </defs>
-            {flow.edges.map(edge => {
-              if (!Object.hasOwn(layout, edge.from) || !Object.hasOwn(layout, edge.to)) return null;
-              const from = positionOf(edge.from);
-              const to = positionOf(edge.to);
-              const x1 = from.x + NODE_WIDTH;
-              const y1 = from.y + NODE_HEIGHT / 2;
-              const x2 = to.x;
-              const y2 = to.y + NODE_HEIGHT / 2;
-              return (
-                <g key={edge.id}>
-                  <line x1={x1} y1={y1} x2={x2} y2={y2} markerEnd="url(#flow-canvas-arrow)" className="stroke-stone-600" strokeWidth={2} />
-                  <text x={(x1 + x2) / 2} y={(y1 + y2) / 2 - 6} textAnchor="middle" className="fill-stone-700 font-sans text-12 font-semibold">
-                    {edge.hotspot}
-                  </text>
-                </g>
-              );
-            })}
+            {drawnEdges.map(edge => (
+              <line
+                key={edge.id}
+                x1={edge.x1}
+                y1={edge.y1}
+                x2={edge.x2}
+                y2={edge.y2}
+                markerEnd="url(#flow-canvas-arrow)"
+                className="stroke-stone-600"
+                strokeWidth={2}
+              />
+            ))}
           </svg>
 
           {flowScreens.map(id => {
@@ -224,6 +241,23 @@ export function FlowCanvas({ flow, screens, onChange }: FlowCanvasProps) {
               </div>
             );
           })}
+
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+            {drawnEdges.map(edge => {
+              const center = labelCenters[edge.id];
+              if (!center) return null;
+              return (
+                <span
+                  key={edge.id}
+                  data-edge-label={edge.id}
+                  className="absolute rounded bg-stone-100/95 px-1 font-sans text-12 font-semibold leading-tight text-stone-700 shadow-sm"
+                  style={{ left: center.x, top: center.y, transform: 'translate(-50%, -50%)' }}
+                >
+                  {edge.text}
+                </span>
+              );
+            })}
+          </div>
         </div>
       </div>
 

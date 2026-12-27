@@ -80,3 +80,23 @@ it('shows validation errors for the flow', () => {
   render(<FlowCanvas flow={flow} screens={screens} onChange={vi.fn()} />);
   expect(screen.getByRole('alert')).toHaveTextContent('unknown hotspot "missing"');
 });
+
+it('draws labels for edges that share endpoints at distinct positions', () => {
+  const dense = {
+    ...screens,
+    a: { ...screens.a, manifest: { ...screens.a.manifest, hotspots: [{ id: 'go', label: 'Go' }, { id: 'next', label: 'Next' }] } },
+  };
+  const flow = {
+    ...base,
+    screenIds: ['a', 'b'],
+    edges: [
+      { id: 'a::go', from: 'a', hotspot: 'go', to: 'b' },
+      { id: 'a::next', from: 'a', hotspot: 'next', to: 'b' },
+    ],
+  };
+  const { container } = render(<FlowCanvas flow={flow} screens={dense} onChange={vi.fn()} />);
+  const labels = [...container.querySelectorAll<HTMLElement>('[data-edge-label]')];
+  expect(labels.map(label => label.textContent)).toEqual(['go', 'next']);
+  const positions = labels.map(label => `${label.style.left},${label.style.top}`);
+  expect(new Set(positions).size).toBe(2);
+});
