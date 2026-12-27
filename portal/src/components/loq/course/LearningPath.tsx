@@ -36,7 +36,7 @@ function LevelNode({ status, icon }: { status: CourseLessonStatus; icon: string 
     <div className="relative h-[84px] w-[72px]">
       <span aria-hidden="true" className={`absolute left-0 top-[12px] size-[72px] rounded-full ${palette.side}`} />
       <span
-        className={`absolute left-0 top-0 flex size-[72px] items-center justify-center overflow-hidden rounded-full border-2 border-node-highlight ${palette.face}`}
+        className={`absolute left-0 top-0 flex size-[72px] items-center justify-center overflow-hidden rounded-full ${palette.face}`}
       >
         {status === 'completed' && (
           <span

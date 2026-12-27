@@ -10,9 +10,9 @@ export default function CourseMapScreen({ onHotspot }: ScreenProps) {
   const start = () => onHotspot('start');
 
   return (
-    <div dir="rtl" className="relative flex min-h-full flex-col bg-canvas text-on-canvas">
+    <div dir="rtl" className="relative flex h-full flex-col overflow-hidden bg-canvas text-on-canvas">
       <CoursePathHeader model={model} />
-      <div className="flex-1 pb-52">
+      <div className="flex-1 overflow-y-auto pb-52">
         <ModuleChapterRail chapters={model.chapters} />
         <LearningPath topics={model.topics} hotspot="start" onStart={start} />
       </div>
