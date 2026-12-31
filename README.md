@@ -77,6 +77,8 @@ npm start                   # Metro bundler for the mobile app
 npm run ios                 # or: npm run android
 ```
 
+`npm run android` uses an already-connected device/emulator if there is one; otherwise it boots the `Pixel_7` AVD before installing (override with `LOQ_ANDROID_AVD=Pixel_10 npm run android`).
+
 The mobile app defaults to `http://localhost:4000` on iOS and `http://10.0.2.2:4000` on Android.
 After moving the mobile project into `mobile/`, native dependency setup may need to be refreshed:
 `cd mobile/ios && pod install` and a Gradle sync/build for Android.
