@@ -11,7 +11,7 @@ const NAV = [
   {
     group: 'Content',
     items: [
-      { href: '/courses', label: 'Courses', icon: '▤' },
+      { href: '/modules', label: 'Modules', icon: '▤' },
       { href: '/library', label: 'Content Library', icon: '▦' },
     ],
   },

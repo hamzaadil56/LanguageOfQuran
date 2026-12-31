@@ -22,6 +22,7 @@ import { config } from '../config';
 import { hashPassword } from '../lib/password';
 import * as authoring from '../modules/authoring/service';
 import type { Actor } from '../modules/authoring/service';
+import { PATHWAY_METADATA, backfillPathway } from '../modules/pathway/service';
 
 function loc(ur: string, en?: string): LocalizedText {
   return localizedTextSchema.parse(en ? { ur, en } : { ur });
@@ -1067,14 +1068,11 @@ async function main() {
     await db.insert(achievementDefinitions).values(def).onConflictDoNothing();
   }
 
-  const [existingCourse] = await db
-    .select()
-    .from(courses)
-    .where(eq(courses.slug, 'arabic-foundations'))
-    .limit(1);
+  const [existingCourse] = await db.select().from(courses).limit(1);
   if (existingCourse && !reset) {
+    await backfillPathway(db);
     // eslint-disable-next-line no-console
-    console.log('Seed data already present. Set SEED_RESET=true to rebuild the demo course.');
+    console.log('Seed data already present. Set SEED_RESET=true to rebuild the demo pathway.');
     return;
   }
 
@@ -1178,14 +1176,14 @@ async function main() {
     authorActor,
   );
 
-  // ---- Course structure ----------------------------------------------------
-  const course = await authoring.createCourse(
+  // ---- Pathway and module structure ----------------------------------------
+  const pathway = await authoring.createPathway(
     db,
     {
-      slug: 'arabic-foundations',
-      title: loc('عربی زبان کی بنیادیں', 'Foundations of Arabic'),
-      subtitle: loc('حروف اور حرکات سے آغاز', 'Starting with letters and harakat'),
-      objective: loc('حروفِ ہجاء اور بنیادی حرکات کو پہچاننا اور درست استعمال کرنا', 'Recognise and correctly use the Arabic letters and basic harakat'),
+      slug: PATHWAY_METADATA.slug,
+      title: PATHWAY_METADATA.title,
+      subtitle: PATHWAY_METADATA.subtitle,
+      objective: PATHWAY_METADATA.objective,
       settings: {
         ...DEFAULT_COURSE_SETTINGS,
         defaultLocale: 'ur',
@@ -1197,7 +1195,7 @@ async function main() {
 
   const moduleRow = await authoring.createModule(
     db,
-    course.id,
+    pathway.id,
     {
       slug: 'first-step',
       title: loc('پہلا قدم', 'The First Step'),
@@ -1435,7 +1433,7 @@ async function main() {
   // eslint-disable-next-line no-console
   console.log(`  Reviewer: ${reviewer.email} / ${process.env.SEED_REVIEWER_PASSWORD ?? 'reviewer123'}`);
   // eslint-disable-next-line no-console
-  console.log(`  Course:   ${course.slug} (${course.id})`);
+  console.log(`  Pathway:   ${pathway.slug} (${pathway.id})`);
 }
 
 main()

@@ -1,8 +1,8 @@
 import type {
   AttemptResult,
-  CoursePathDTO,
   LearningSessionDTO,
   LocalizedText,
+  PathwayDTO,
 } from '@loq/contracts';
 import { apiRequest } from './client';
 
@@ -101,11 +101,9 @@ async function withLearnerToken<T>(
   }
 }
 
-export async function fetchCoursePath(
-  slug: string,
+export async function fetchPathway(
   options: { displayName?: string; locale?: string } = {},
-): Promise<CoursePathDTO> {
-  // Make sure the guest profile exists before requesting the path.
+): Promise<PathwayDTO> {
   if (!readToken()) {
     await ensureEngineLearnerToken({
       displayName: options.displayName,
@@ -113,10 +111,7 @@ export async function fetchCoursePath(
     });
   }
   return withLearnerToken(token =>
-    apiRequest<CoursePathDTO>(
-      `/api/v1/courses/${encodeURIComponent(slug)}/path`,
-      { token },
-    ),
+    apiRequest<PathwayDTO>('/api/v1/pathway/path', { token }),
   );
 }
 
@@ -175,7 +170,7 @@ export async function requestLessonHint(
 
 export type {
   AttemptResult,
-  CoursePathDTO,
   LearningSessionDTO,
   LocalizedText,
+  PathwayDTO,
 };

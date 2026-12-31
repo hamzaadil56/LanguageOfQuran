@@ -1,18 +1,18 @@
 import type {
   AttemptResult,
-  CoursePathDTO,
   LearningSessionDTO,
   LessonResult,
   LocalizedText,
+  PathwayDTO,
   PublicActivityItem,
 } from '@loq/contracts';
 
 export type {
   AttemptResult,
-  CoursePathDTO,
   LearningSessionDTO,
   LessonResult,
   LocalizedText,
+  PathwayDTO,
   PublicActivityItem,
 };
 

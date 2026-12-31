@@ -15,8 +15,8 @@ import {
   type ActivityType,
   type AttemptResult,
   type CognitiveStage,
-  type CoursePathDTO,
   type LearningSessionDTO,
+  type PathwayDTO,
   type LocalizedText,
   type MasteryModel,
   type PathMilestone,
@@ -31,7 +31,6 @@ import {
   adaptiveDecisions,
   conceptMastery,
   concepts as conceptsTable,
-  courses,
   hintEvents,
   learnerAchievements,
   learners,
@@ -60,7 +59,8 @@ import {
 } from './flowEngine';
 import { evaluateActivity, resolveFeedback, sanitizeActivityPayload } from '../activities/registry';
 import { collectReferencedAssetIds, compileLessonVersion } from '../authoring/repository';
-import { getCourseStructure, type Actor } from '../authoring/service';
+import { getPathwayStructure, type Actor } from '../authoring/service';
+import { resolvePathway } from '../pathway/service';
 import { computeMastery, type MasteryEvidenceInput } from './mastery';
 import { scheduleNextReview } from './review';
 import { decideAdaptive, type AdaptiveAlternative } from './adaptive';
@@ -951,7 +951,7 @@ export async function launchSession(
     snapshot = compiled;
 
     // Unlock rules: the learner path must expose this lesson as available or in progress.
-    const path = await getCoursePath(db, learnerId);
+    const path = await getPathwayPath(db, learnerId);
     let pathStatus: string | null = null;
     for (const module of path.modules) {
       for (const topic of module.topics) {
@@ -1716,7 +1716,7 @@ export async function autoAnswerPreview(
 }
 
 // ---------------------------------------------------------------------------
-// Learner progress, course path, review, recommendations, events
+// Learner progress, pathway path, review, recommendations, events
 // ---------------------------------------------------------------------------
 
 export async function getLearnerProgress(db: Database, learnerId: string) {
@@ -1800,23 +1800,16 @@ function combinePathStatus(
   return 'locked';
 }
 
-export async function getCoursePath(
+export async function getPathwayPath(
   db: Database,
   learnerId: string,
-  slugOrDefault = 'default',
-): Promise<CoursePathDTO> {
+): Promise<PathwayDTO> {
   const [learner] = await db.select().from(learners).where(eq(learners.id, learnerId)).limit(1);
   if (!learner) {
     throw notFound('Learner not found');
   }
-  const [course] =
-    slugOrDefault === 'default'
-      ? await db.select().from(courses).orderBy(asc(courses.createdAt)).limit(1)
-      : await db.select().from(courses).where(eq(courses.slug, slugOrDefault)).limit(1);
-  if (!course) {
-    throw notFound('Course not found');
-  }
-  const structure = await getCourseStructure(db, course.id);
+  const pathway = await resolvePathway(db);
+  const structure = await getPathwayStructure(db, pathway.id);
   const xp = await getXpTotal(db, learnerId);
   const level = levelForXp(xp);
   const progressRows = await db
@@ -1834,25 +1827,25 @@ export async function getCoursePath(
     .from(conceptMastery)
     .where(eq(conceptMastery.learnerId, learnerId));
   const masteryByConcept = new Map(masteryRows.map(row => [row.conceptId, row.masteryScore]));
-  const { unlockRequires } = course.settings.gamification;
-  const proficientThreshold = course.settings.masteryModel.levels.proficient;
+  const { unlockRequires } = pathway.settings.gamification;
+  const proficientThreshold = pathway.settings.masteryModel.levels.proficient;
 
   let previous: { id: string; conceptIds: string[] } | null = null;
   let nextLessonId: string | null = null;
   let completedLessons = 0;
   let totalLessons = 0;
-  const modulesOut: CoursePathDTO['modules'] = [];
+  const modulesOut: PathwayDTO['modules'] = [];
 
   const sortedModules = [...structure.modules].sort(
     (a, b) => a.position - b.position || a.slug.localeCompare(b.slug),
   );
   for (const module of sortedModules) {
-    const topicsOut: CoursePathDTO['modules'][number]['topics'] = [];
+    const topicsOut: PathwayDTO['modules'][number]['topics'] = [];
     const sortedTopics = [...module.topics].sort(
       (a, b) => a.position - b.position || a.slug.localeCompare(b.slug),
     );
     for (const topic of sortedTopics) {
-      const lessonOuts: CoursePathDTO['modules'][number]['topics'][number]['lessons'] = [];
+      const lessonOuts: PathwayDTO['modules'][number]['topics'][number]['lessons'] = [];
       const sortedLessons = [...topic.lessons].sort(
         (a, b) => a.position - b.position || a.createdAt.getTime() - b.createdAt.getTime(),
       );
@@ -1948,7 +1941,7 @@ export async function getCoursePath(
           title: lesson.title,
           summary: lesson.summary,
           estimatedMinutes: topic.estimatedMinutes,
-          xp: snapshot?.course.settings.gamification.xpPerLesson ?? course.settings.gamification.xpPerLesson,
+          xp: snapshot?.course.settings.gamification.xpPerLesson ?? pathway.settings.gamification.xpPerLesson,
           status,
           versionNumber: versionRow?.versionNumber ?? null,
           milestones,
@@ -1998,11 +1991,11 @@ export async function getCoursePath(
       xp,
       level,
     },
-    course: {
-      id: course.id,
-      title: course.title,
-      subtitle: course.subtitle,
-      objective: course.objective,
+    pathway: {
+      id: pathway.id,
+      title: pathway.title,
+      subtitle: pathway.subtitle,
+      objective: pathway.objective,
     },
     modules: modulesOut,
     activeModuleId,

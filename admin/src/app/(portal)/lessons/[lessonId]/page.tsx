@@ -246,11 +246,11 @@ export default function LessonBuilderPage() {
       <div className="page-head" style={{ marginBottom: 8 }}>
         <div>
           <div className="row small muted" style={{ marginBottom: 6 }}>
-            <Link href="/courses">Courses</Link>
+            <Link href="/modules">Modules</Link>
             <span>/</span>
-            <Link href={`/courses/${lesson.courseId}`}>{pickEn(detail.context.courseTitle)}</Link>
-            <span>/</span>
-            <span>{pickEn(detail.context.moduleTitle)}</span>
+            <Link href={`/modules/${lesson.moduleId}`}>
+              {pickEn(detail.context.moduleTitle)}
+            </Link>
             <span>/</span>
             <span className="mono">{lesson.slug}</span>
           </div>
@@ -603,7 +603,7 @@ function LessonSettingsPanel({
             </Field>
           </div>
           <div className="grid grid-3">
-            <Field label="Gate pass threshold" hint="0–1; defaults to course/assessment node config.">
+            <Field label="Gate pass threshold" hint="0–1; defaults to pathway/assessment node config.">
               <input
                 className="input"
                 type="number"
@@ -621,7 +621,7 @@ function LessonSettingsPanel({
                 }}
               />
             </Field>
-            <Field label="Lesson XP override" hint="Leave blank to use course gamification.">
+            <Field label="Lesson XP override" hint="Leave blank to use pathway gamification.">
               <input
                 className="input"
                 type="number"
@@ -656,10 +656,10 @@ function LessonSettingsPanel({
             </Field>
           </div>
           <span className="small muted">
-            Course-level review policy: initial {detail.context.courseSettings?.reviewPolicy?.initialIntervalHours ?? 24}h,
-            growth ×{detail.context.courseSettings?.reviewPolicy?.growthFactor ?? 1.5}, lapse ×
-            {detail.context.courseSettings?.reviewPolicy?.lapseFactor ?? 0.5}, max{' '}
-            {detail.context.courseSettings?.reviewPolicy?.maxIntervalDays ?? 120} days.
+            Pathway-level review policy: initial {detail.context.pathwaySettings?.reviewPolicy?.initialIntervalHours ?? 24}h,
+            growth ×{detail.context.pathwaySettings?.reviewPolicy?.growthFactor ?? 1.5}, lapse ×
+            {detail.context.pathwaySettings?.reviewPolicy?.lapseFactor ?? 0.5}, max{' '}
+            {detail.context.pathwaySettings?.reviewPolicy?.maxIntervalDays ?? 120} days.
           </span>
         </div>
       </div>

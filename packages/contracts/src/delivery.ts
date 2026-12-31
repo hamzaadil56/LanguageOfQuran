@@ -217,7 +217,7 @@ export const pathMilestoneSchema = z.object({
 });
 export type PathMilestone = z.infer<typeof pathMilestoneSchema>;
 
-export const coursePathSchema = z.object({
+export const pathwaySchema = z.object({
   learner: z.object({
     id: z.string(),
     displayName: z.string(),
@@ -225,7 +225,7 @@ export const coursePathSchema = z.object({
     xp: z.number().int(),
     level: z.number().int(),
   }),
-  course: z.object({
+  pathway: z.object({
     id: z.string(),
     title: localizedTextSchema,
     subtitle: localizedTextSchema,
@@ -268,7 +268,7 @@ export const coursePathSchema = z.object({
   completedLessons: z.number().int(),
   totalLessons: z.number().int(),
 });
-export type CoursePathDTO = z.infer<typeof coursePathSchema>;
+export type PathwayDTO = z.infer<typeof pathwaySchema>;
 
 export const learnerProgressSchema = z.object({
   xp: z.number().int(),

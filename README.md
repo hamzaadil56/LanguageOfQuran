@@ -19,7 +19,7 @@ Monorepo for the Language of Quran learning platform: a React Native learner app
 │   ├── test/                  # Vitest unit + integration tests
 │   └── package.json
 ├── admin/                     # @loq/admin — Next.js Content Studio
-│   ├── src/app/               # login, overview, courses, lesson builder, library, analytics, audit
+│   ├── src/app/               # login, overview, modules, lesson builder, library, analytics, audit
 │   ├── src/components/        # flow/activity editors, preview simulator, workflow panels
 │   └── package.json
 ├── packages/contracts/        # @loq/contracts — shared Zod schemas & TypeScript types

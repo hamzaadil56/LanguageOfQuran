@@ -1,4 +1,4 @@
-import type { CoursePathDTO } from '@loq/contracts';
+import type { PathwayDTO } from '@loq/contracts';
 import { toUrduDigits } from '../../shared/utils/numerals';
 import { pickLocalized } from '../engine/types';
 
@@ -65,7 +65,7 @@ export interface JourneyDock {
 
 export interface JourneyMap {
   learner: { name: string; greeting: string; xpLabel: string; levelLabel: string };
-  course: { title: string; subtitle: string; objective: string };
+  pathway: { title: string; subtitle: string; objective: string };
   chapters: JourneyChapter[];
   activeModuleId: string | null;
   activeModule: JourneyChapter | null;
@@ -76,7 +76,7 @@ export interface JourneyMap {
   totalLessons: number;
 }
 
-type PathModule = CoursePathDTO['modules'][number];
+type PathModule = PathwayDTO['modules'][number];
 type PathTopic = PathModule['topics'][number];
 type PathLesson = PathTopic['lessons'][number];
 
@@ -144,7 +144,7 @@ function buildTopic(
 }
 
 function findNextLesson(
-  path: CoursePathDTO,
+  path: PathwayDTO,
 ): JourneyNextLesson | null {
   if (!path.nextLessonId) {
     return null;
@@ -197,7 +197,7 @@ function buildChapter(
 }
 
 export function buildJourneyMap(
-  path: CoursePathDTO,
+  path: PathwayDTO,
   options: { selectedModuleId?: string | null; learnerName?: string } = {},
 ): JourneyMap {
   const name =
@@ -239,25 +239,48 @@ export function buildJourneyMap(
   }
 
   const nextLesson = findNextLesson(path);
-  const dock: JourneyDock = nextLesson
-    ? {
-        eyebrow: 'اگلا سبق',
-        title: nextLesson.lessonTitle,
-        stepTitle: nextLesson.topicTitle,
-        icon: nextLesson.icon,
-        canStart: true,
-        buttonLabel: 'شروع کریں',
-        lessonId: nextLesson.lessonId,
-      }
-    : {
-        eyebrow: 'سفر مکمل',
-        title: 'کورس مکمل',
-        stepTitle: 'تمام اسباق مکمل',
-        icon: FALLBACK_ICON,
-        canStart: false,
-        buttonLabel: 'سفر مکمل',
-        lessonId: null,
-      };
+  let dock: JourneyDock;
+  if (nextLesson) {
+    dock = {
+      eyebrow: 'اگلا سبق',
+      title: nextLesson.lessonTitle,
+      stepTitle: nextLesson.topicTitle,
+      icon: nextLesson.icon,
+      canStart: true,
+      buttonLabel: 'شروع کریں',
+      lessonId: nextLesson.lessonId,
+    };
+  } else if (path.totalLessons > 0 && path.completedLessons >= path.totalLessons) {
+    dock = {
+      eyebrow: 'سفر مکمل',
+      title: 'زبانِ قرآن مکمل',
+      stepTitle: 'تمام اسباق مکمل',
+      icon: FALLBACK_ICON,
+      canStart: false,
+      buttonLabel: 'زبانِ قرآن مکمل',
+      lessonId: null,
+    };
+  } else if (path.totalLessons === 0) {
+    dock = {
+      eyebrow: 'سفر کا آغاز',
+      title: 'کوئی سبق شائع نہیں ہوا',
+      stepTitle: 'ابھی کوئی سبق دستیاب نہیں',
+      icon: FALLBACK_ICON,
+      canStart: false,
+      buttonLabel: 'دستیاب نہیں',
+      lessonId: null,
+    };
+  } else {
+    dock = {
+      eyebrow: 'اگلا قدم',
+      title: 'اگلا سبق مقفل',
+      stepTitle: 'پچھلے اسباق مکمل کریں',
+      icon: FALLBACK_ICON,
+      canStart: false,
+      buttonLabel: 'دستیاب نہیں',
+      lessonId: null,
+    };
+  }
 
   return {
     learner: {
@@ -266,10 +289,10 @@ export function buildJourneyMap(
       xpLabel: `${toUrduDigits(path.learner.xp)} XP`,
       levelLabel: `سطح ${toUrduDigits(path.learner.level)}`,
     },
-    course: {
-      title: pickLocalized(path.course.title, 'ur'),
-      subtitle: pickLocalized(path.course.subtitle, 'ur'),
-      objective: pickLocalized(path.course.objective, 'ur'),
+    pathway: {
+      title: pickLocalized(path.pathway.title, 'ur'),
+      subtitle: pickLocalized(path.pathway.subtitle, 'ur'),
+      objective: pickLocalized(path.pathway.objective, 'ur'),
     },
     chapters,
     activeModuleId: selectedModuleId,

@@ -45,15 +45,14 @@ export function registerLearningRoutes(app: FastifyInstance): void {
     service.recordLearningEvents(getDb(), actorOf(request).id, request.body),
   );
 
-  // ---- Course path ---------------------------------------------------------
+  // ---- Pathway path --------------------------------------------------------
 
-  app.get('/api/v1/courses/:slug/path', anyAuth, async request => {
-    const { slug } = z.object({ slug: z.string().min(1).max(120) }).parse(request.params);
+  app.get('/api/v1/pathway/path', anyAuth, async request => {
     const actor = actorOf(request);
     if (actor.role !== 'learner') {
-      throw badRequest('LEARNER_REQUIRED', 'The course path is a learner endpoint');
+      throw badRequest('LEARNER_REQUIRED', 'The pathway path is a learner endpoint');
     }
-    return service.getCoursePath(getDb(), actor.id, slug);
+    return service.getPathwayPath(getDb(), actor.id);
   });
 
   // ---- Sessions ------------------------------------------------------------

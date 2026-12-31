@@ -1,14 +1,5 @@
 import { z } from 'zod';
 import { contentStatusSchema, localizedTextSchema } from './common';
-import { courseSettingsSchema } from './flow';
-
-export const createCourseSchema = z.object({
-  slug: z.string().min(2).max(120),
-  title: localizedTextSchema,
-  subtitle: localizedTextSchema.optional(),
-  objective: localizedTextSchema.optional(),
-  settings: courseSettingsSchema.partial().optional(),
-});
 
 export const createModuleSchema = z.object({
   slug: z.string().min(2).max(120),
@@ -18,6 +9,16 @@ export const createModuleSchema = z.object({
   description: localizedTextSchema,
   symbol: z.string().min(1).max(8),
   position: z.number().int().min(0).default(0),
+});
+
+export const updateModuleSchema = z.object({
+  slug: z.string().min(2).max(120).optional(),
+  title: localizedTextSchema.optional(),
+  region: localizedTextSchema.optional(),
+  tagline: localizedTextSchema.optional(),
+  description: localizedTextSchema.optional(),
+  symbol: z.string().min(1).max(8).optional(),
+  position: z.number().int().min(0).optional(),
 });
 
 export const createTopicSchema = z.object({

@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
+import type { LocalizedText } from '@loq/contracts';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import {
@@ -13,8 +14,8 @@ import {
   Modal,
   StatusBadge,
 } from '@/components/ui';
-import { emptyLocalized, formatDate, pickEn } from '@/lib/format';
-import type { LocalizedText } from '@loq/contracts';
+import { emptyLocalized, pickEn } from '@/lib/format';
+import type { PathwaySummary } from '@/lib/types';
 
 interface VersionRow {
   id: string;
@@ -48,7 +49,7 @@ interface TopicRow {
   lessons: LessonRow[];
 }
 
-interface ModuleRow {
+interface ModuleWorkspace {
   id: string;
   slug: string;
   title: LocalizedText;
@@ -56,84 +57,101 @@ interface ModuleRow {
   tagline?: LocalizedText | null;
   description?: LocalizedText | null;
   symbol: string;
+  position: number;
   topics: TopicRow[];
 }
 
-interface Structure {
-  course: {
-    id: string;
-    slug: string;
-    title: LocalizedText;
-    subtitle?: LocalizedText | null;
-    objective?: LocalizedText | null;
-    settings: any;
-    updatedAt: string;
-  };
-  modules: ModuleRow[];
+interface ModuleWorkspaceResponse {
+  pathway: PathwaySummary;
+  module: ModuleWorkspace;
 }
 
-type ModalState =
-  | { type: 'module' }
-  | { type: 'topic'; moduleId: string }
-  | { type: 'lesson'; topicId: string }
-  | { type: 'objective'; topicId: string }
-  | null;
+type ModalState = { type: 'topic' } | { type: 'lesson'; topicId: string } | { type: 'objective'; topicId: string } | null;
 
-export default function CourseWorkspacePage() {
-  const params = useParams<{ courseId: string }>();
-  const courseId = params.courseId;
+export default function ModuleWorkspacePage() {
+  const params = useParams<{ moduleId: string }>();
+  const moduleId = params.moduleId;
+  const router = useRouter();
   const { canEdit } = useAuth();
-  const [data, setData] = useState<Structure | null>(null);
+  const [data, setData] = useState<ModuleWorkspaceResponse | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [modal, setModal] = useState<ModalState>(null);
+  const [editing, setEditing] = useState(false);
 
   const load = useCallback(() => {
-    api<Structure>(`/api/v1/admin/courses/${courseId}`)
+    api<ModuleWorkspaceResponse>(`/api/v1/admin/modules/${moduleId}`)
       .then(setData)
       .catch(setError);
-  }, [courseId]);
+  }, [moduleId]);
 
   useEffect(load, [load]);
 
   if (error) return <ErrorBox error={error} />;
-  if (!data) return <Loading label="Loading course workspace…" />;
+  if (!data) return <Loading label="Loading module workspace…" />;
 
-  const lessons = data.modules.flatMap(m => m.topics.flatMap(t => t.lessons));
-  const published = lessons.filter(l => l.publishedVersionId).length;
-  const inReview = lessons.filter(l =>
-    l.versions.some(v => v.status === 'in_review'),
+  const { pathway, module } = data;
+  const lessons = module.topics.flatMap(topic => topic.lessons);
+  const published = lessons.filter(lesson => lesson.publishedVersionId).length;
+  const inReview = lessons.filter(lesson =>
+    lesson.versions.some(version => version.status === 'in_review'),
   ).length;
+
+  const deleteModule = async () => {
+    if (
+      !window.confirm(
+        `Delete "${pickEn(module.title)}" and all its topics, lessons, versions and learner progress? This cannot be undone.`,
+      )
+    )
+      return;
+    try {
+      await api(`/api/v1/admin/modules/${moduleId}`, { method: 'DELETE' });
+      router.push('/modules');
+    } catch (err) {
+      setActionError(errorMessage(err));
+    }
+  };
 
   return (
     <div className="stack">
       <div className="page-head">
         <div>
           <div className="row small muted" style={{ marginBottom: 6 }}>
-            <Link href="/courses">Courses</Link>
+            <Link href="/modules">Modules</Link>
             <span>/</span>
-            <span className="mono">{data.course.slug}</span>
+            <span className="mono">{module.slug}</span>
           </div>
-          <h1 className="page-title">{pickEn(data.course.title)}</h1>
+          <h1 className="page-title">{pickEn(module.title)}</h1>
           <p className="page-subtitle">
-            {pickEn(data.course.objective) || 'Course workspace: organise modules, topics, and lessons.'}
+            {pickEn(module.description) ||
+              'Module workspace: organise topics, objectives, and lessons.'}
           </p>
-        </div>
-        <div className="row-wrap">
-          <Link className="btn" href={`/analytics?course=${courseId}`}>
-            ◔ Course analytics
-          </Link>
-          {canEdit && (
-            <button className="btn btn-primary" onClick={() => setModal({ type: 'module' })}>
-              + Add module
-            </button>
+          {(module.region || module.tagline) && (
+            <div className="row-wrap small muted" style={{ marginTop: 4 }}>
+              {module.region && <span>{pickEn(module.region)}</span>}
+              {module.region && module.tagline && <span>·</span>}
+              {module.tagline && <span>{pickEn(module.tagline)}</span>}
+            </div>
           )}
         </div>
+        {canEdit && (
+          <div className="row-wrap">
+            <button className="btn" onClick={() => setEditing(true)}>
+              Edit module
+            </button>
+            <button className="btn btn-danger" onClick={deleteModule}>
+              Delete module
+            </button>
+          </div>
+        )}
       </div>
+
+      {actionError && <div className="alert alert-error">⚠ {actionError}</div>}
 
       <div className="grid grid-4">
         <div className="card stat">
-          <div className="stat-label">Modules</div>
-          <div className="stat-value">{data.modules.length}</div>
+          <div className="stat-label">Topics</div>
+          <div className="stat-value">{module.topics.length}</div>
         </div>
         <div className="card stat">
           <div className="stat-label">Lessons</div>
@@ -146,52 +164,31 @@ export default function CourseWorkspacePage() {
         <div className="card stat">
           <div className="stat-label">In review</div>
           <div className="stat-value">{inReview}</div>
-          <div className="stat-hint">Current course defaults: {data.course.settings?.adaptivePolicy?.mode ?? '—'} adaptive</div>
+          <div className="stat-hint">
+            Current pathway defaults: {pathway.settings?.adaptivePolicy?.mode ?? '—'} adaptive
+          </div>
         </div>
       </div>
 
-      {data.modules.length === 0 && (
+      <div className="between">
+        <div className="card-title">Topics</div>
+        {canEdit && (
+          <button className="btn btn-primary" onClick={() => setModal({ type: 'topic' })}>
+            + Add topic
+          </button>
+        )}
+      </div>
+
+      {module.topics.length === 0 && (
         <div className="card empty-state">
           <div className="empty-state-icon">🧱</div>
-          <div style={{ fontWeight: 700, color: 'var(--ink)' }}>This course has no modules yet</div>
-          <div className="small">Add a module to start structuring topics and lessons.</div>
+          <div style={{ fontWeight: 700, color: 'var(--ink)' }}>This module has no topics yet</div>
+          <div className="small">Add a topic to start structuring lessons.</div>
         </div>
       )}
 
-      {data.modules.map(module => (
-        <div className="tree-module" key={module.id}>
-          <div className="tree-module-head">
-            <div className="row">
-              <span
-                className="flow-node-kind"
-                style={{ background: 'var(--emerald-soft)', color: 'var(--emerald-dark)' }}
-              >
-                {module.symbol || '◈'}
-              </span>
-              <div>
-                <div style={{ fontWeight: 700 }}>{pickEn(module.title)}</div>
-                <div className="small muted">
-                  {module.region ? `${pickEn(module.region)} · ` : ''}
-                  {module.topics.length} topics · <span className="mono">{module.slug}</span>
-                </div>
-              </div>
-            </div>
-            {canEdit && (
-              <button
-                className="btn btn-sm"
-                onClick={() => setModal({ type: 'topic', moduleId: module.id })}
-              >
-                + Topic
-              </button>
-            )}
-          </div>
-
-          {module.topics.length === 0 && (
-            <div className="muted small" style={{ padding: '14px 18px' }}>
-              No topics in this module yet.
-            </div>
-          )}
-
+      {module.topics.length > 0 && (
+        <div className="tree-module">
           {module.topics.map(topic => (
             <div className="tree-topic" key={topic.id}>
               <div className="between" style={{ marginBottom: 8 }}>
@@ -240,8 +237,8 @@ export default function CourseWorkspacePage() {
 
               <div className="stack-sm">
                 {topic.lessons.map(lesson => {
-                  const draft = lesson.versions.find(v => v.status === 'draft');
-                  const review = lesson.versions.find(v => v.status === 'in_review');
+                  const draft = lesson.versions.find(version => version.status === 'draft');
+                  const review = lesson.versions.find(version => version.status === 'in_review');
                   const targetVersion = draft ?? review;
                   return (
                     <Link
@@ -285,54 +282,22 @@ export default function CourseWorkspacePage() {
             </div>
           ))}
         </div>
-      ))}
+      )}
 
-      <div className="card card-pad">
-        <div className="card-title" style={{ marginBottom: 8 }}>
-          Course defaults
-        </div>
-        <div className="grid grid-3">
-          <div>
-            <div className="stat-label">Adaptive default</div>
-            <div style={{ fontWeight: 600 }}>
-              {data.course.settings?.adaptivePolicy?.mode ?? 'suggest'}
-            </div>
-            <div className="small muted">Lesson settings can override this.</div>
-          </div>
-          <div>
-            <div className="stat-label">Review intervals</div>
-            <div style={{ fontWeight: 600 }}>
-              {(data.course.settings?.reviewPolicy?.intervalsDays ?? []).join(', ')} days
-            </div>
-            <div className="small muted">
-              Growth ×{data.course.settings?.reviewPolicy?.growthFactor ?? 1.5} · max{' '}
-              {data.course.settings?.reviewPolicy?.maxIntervalDays ?? 120}d
-            </div>
-          </div>
-          <div>
-            <div className="stat-label">Gamification</div>
-            <div style={{ fontWeight: 600 }}>
-              {data.course.settings?.gamification?.xpPerActivity ?? 10} XP / activity ·{' '}
-              {data.course.settings?.gamification?.xpPerLesson ?? 25} XP / lesson
-            </div>
-            <div className="small muted">Last updated {formatDate(data.course.updatedAt)}</div>
-          </div>
-        </div>
-      </div>
-
-      {modal?.type === 'module' && (
-        <ModuleModal
-          courseId={courseId}
-          onClose={() => setModal(null)}
-          onCreated={() => {
-            setModal(null);
+      {editing && (
+        <ModuleEditModal
+          moduleId={moduleId}
+          module={module}
+          onClose={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
             load();
           }}
         />
       )}
       {modal?.type === 'topic' && (
         <TopicModal
-          moduleId={modal.moduleId}
+          moduleId={moduleId}
           onClose={() => setModal(null)}
           onCreated={() => {
             setModal(null);
@@ -370,7 +335,121 @@ function slugify(value: string): string {
     .trim()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
+    .slice(0, 120);
+}
+
+function ModuleEditModal({
+  moduleId,
+  module,
+  onClose,
+  onSaved,
+}: {
+  moduleId: string;
+  module: ModuleWorkspace;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [slug, setSlug] = useState(module.slug);
+  const [title, setTitle] = useState<LocalizedText>(module.title ?? emptyLocalized());
+  const [region, setRegion] = useState<LocalizedText>(module.region ?? emptyLocalized());
+  const [tagline, setTagline] = useState<LocalizedText>(module.tagline ?? emptyLocalized());
+  const [description, setDescription] = useState<LocalizedText>(
+    module.description ?? emptyLocalized(),
+  );
+  const [symbol, setSymbol] = useState(module.symbol);
+  const [position, setPosition] = useState(module.position);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api(`/api/v1/admin/modules/${moduleId}`, {
+        method: 'PATCH',
+        body: {
+          slug,
+          title,
+          region,
+          tagline,
+          description,
+          symbol,
+          position,
+        },
+      });
+      onSaved();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      title="Edit module"
+      onClose={onClose}
+      footer={
+        <>
+          <button className="btn" type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            className="btn btn-primary"
+            form="edit-module-form"
+            type="submit"
+            disabled={busy}
+          >
+            {busy ? 'Saving…' : 'Save changes'}
+          </button>
+        </>
+      }
+    >
+      <form id="edit-module-form" onSubmit={submit} className="stack">
+        <Field label="Slug" hint="Lowercase identifier, unique within the pathway.">
+          <input
+            className="input"
+            value={slug}
+            onChange={event => setSlug(slugify(event.target.value))}
+            placeholder="module-one"
+            required
+            minLength={2}
+            maxLength={120}
+          />
+        </Field>
+        <LocalizedField label="Title" value={title} onChange={setTitle} required />
+        <div className="grid grid-2">
+          <LocalizedField label="Region / theme" value={region} onChange={setRegion} />
+          <Field label="Symbol">
+            <input
+              className="input"
+              value={symbol}
+              onChange={event => setSymbol(event.target.value.slice(0, 4))}
+            />
+          </Field>
+        </div>
+        <LocalizedField label="Tagline" value={tagline} onChange={setTagline} />
+        <LocalizedField
+          label="Description"
+          value={description}
+          onChange={setDescription}
+          multiline
+        />
+        <Field label="Position">
+          <input
+            className="input"
+            type="number"
+            min={0}
+            step={1}
+            value={position}
+            onChange={event => setPosition(Number(event.target.value) || 0)}
+          />
+        </Field>
+        {error && <div className="alert alert-error">⚠ {error}</div>}
+      </form>
+    </Modal>
+  );
 }
 
 function AutoSlugField({
@@ -383,7 +462,7 @@ function AutoSlugField({
   suggestion?: string;
 }) {
   return (
-    <Field label="Slug" hint="Lowercase identifier, unique within the app.">
+    <Field label="Slug" hint="Lowercase identifier, unique within the pathway.">
       <input
         className="input"
         value={value}
@@ -391,96 +470,9 @@ function AutoSlugField({
         placeholder={suggestion}
         required
         minLength={2}
+        maxLength={120}
       />
     </Field>
-  );
-}
-
-function ModuleModal({
-  courseId,
-  onClose,
-  onCreated,
-}: {
-  courseId: string;
-  onClose: () => void;
-  onCreated: () => void;
-}) {
-  const [slug, setSlug] = useState('');
-  const [title, setTitle] = useState<LocalizedText>(emptyLocalized());
-  const [region, setRegion] = useState<LocalizedText>(emptyLocalized());
-  const [tagline, setTagline] = useState<LocalizedText>(emptyLocalized());
-  const [description, setDescription] = useState<LocalizedText>(emptyLocalized());
-  const [symbol, setSymbol] = useState('◈');
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await api(`/api/v1/admin/courses/${courseId}/modules`, {
-        method: 'POST',
-        body: {
-          slug,
-          title,
-          region: region.en || region.ur ? region : { ur: 'علاقہ', en: 'Region' },
-          tagline: tagline.en || tagline.ur ? tagline : { ur: 'ٹیگ لائن', en: 'Tagline' },
-          description: description.en || description.ur ? description : { ur: 'تفصیل', en: 'Description' },
-          symbol,
-          position: 0,
-        },
-      });
-      onCreated();
-    } catch (err) {
-      setError(errorMessage(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal
-      title="Add module"
-      onClose={onClose}
-      footer={
-        <>
-          <button className="btn" type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" form="module-form" type="submit" disabled={busy}>
-            {busy ? 'Saving…' : 'Add module'}
-          </button>
-        </>
-      }
-    >
-      <form id="module-form" onSubmit={submit} className="stack">
-        <AutoSlugField value={slug} onChange={setSlug} suggestion="module-one" />
-        <LocalizedField
-          label="Title"
-          value={title}
-          onChange={next => {
-            const wasAuto = !slug || slug === slugify(title.en ?? '');
-            setTitle(next);
-            if (wasAuto && next.en) setSlug(slugify(next.en));
-          }}
-          required
-        />
-        <div className="grid grid-2">
-          <LocalizedField label="Region / theme" value={region} onChange={setRegion} />
-          <Field label="Symbol">
-            <input
-              className="input"
-              value={symbol}
-              onChange={event => setSymbol(event.target.value.slice(0, 4))}
-            />
-          </Field>
-        </div>
-        <LocalizedField label="Tagline" value={tagline} onChange={setTagline} />
-        <LocalizedField label="Description" value={description} onChange={setDescription} multiline />
-        {error && <div className="alert alert-error">⚠ {error}</div>}
-      </form>
-    </Modal>
   );
 }
 

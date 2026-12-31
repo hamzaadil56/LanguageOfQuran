@@ -3,35 +3,26 @@ import { z } from 'zod';
 import {
   activityAlternativesInputSchema,
   addPrerequisiteSchema,
-  courseSettingsSchema,
   createAssetSchema,
   createConceptSchema,
   createContentItemSchema,
-  createCourseSchema,
   createLessonSchema,
   createModuleSchema,
   createObjectiveSchema,
   createTopicSchema,
   createVersionSchema,
-  localizedTextSchema,
+  updateModuleSchema,
   updateTopicSchema,
   workflowActionSchema,
 } from '@loq/contracts';
 import { getDb } from '../../db/client';
 import { actorOf, requireRole } from '../../lib/auth';
 import * as service from './service';
-import { getCourseAnalytics } from '../analytics/service';
+import { getPathwayAnalytics } from '../analytics/service';
 
 const staff = { preHandler: requireRole('admin', 'author', 'reviewer') };
 const editors = { preHandler: requireRole('admin', 'author') };
 const reviewers = { preHandler: requireRole('admin', 'reviewer') };
-
-const updateCourseSchema = z.object({
-  title: localizedTextSchema.optional(),
-  subtitle: localizedTextSchema.optional(),
-  objective: localizedTextSchema.optional(),
-  settings: courseSettingsSchema.partial().optional(),
-});
 
 const reviewSchema = z.object({
   decision: z.enum(['approve', 'request_changes']),
@@ -67,42 +58,43 @@ export function registerAuthoringRoutes(app: FastifyInstance): void {
     return { ...overview, learning };
   });
 
-  // ---- Courses / modules / topics / lessons --------------------------------
+  // ---- Pathway modules / topics / lessons ----------------------------------
 
-  app.get('/api/v1/admin/courses', staff, async () =>
-    service.listCourses(getDb()),
+  app.get('/api/v1/admin/modules', staff, async () =>
+    service.listPathwayModules(getDb()),
   );
 
-  app.post('/api/v1/admin/courses', editors, async request => {
-    const body = createCourseSchema.parse(request.body);
-    const course = await service.createCourse(getDb(), body, actorOf(request));
-    return { course };
-  });
-
-  app.get('/api/v1/admin/courses/:courseId', staff, async request => {
-    const { courseId } = z.object({ courseId: z.string().uuid() }).parse(request.params);
-    const structure = await service.getCourseStructure(getDb(), courseId);
-    return structure;
-  });
-
-  app.patch('/api/v1/admin/courses/:courseId', editors, async request => {
-    const { courseId } = z.object({ courseId: z.string().uuid() }).parse(request.params);
-    const body = updateCourseSchema.parse(request.body);
-    const course = await service.updateCourse(getDb(), courseId, body, actorOf(request));
-    return { course };
-  });
-
-  app.get('/api/v1/admin/courses/:courseId/analytics', staff, async request => {
-    const { courseId } = z.object({ courseId: z.string().uuid() }).parse(request.params);
-    return getCourseAnalytics(getDb(), courseId);
-  });
-
-  app.post('/api/v1/admin/courses/:courseId/modules', editors, async request => {
-    const { courseId } = z.object({ courseId: z.string().uuid() }).parse(request.params);
+  app.post('/api/v1/admin/modules', editors, async request => {
     const body = createModuleSchema.parse(request.body);
-    const module = await service.createModule(getDb(), courseId, body, actorOf(request));
+    const module = await service.createPathwayModule(getDb(), body, actorOf(request));
     return { module };
   });
+
+  app.get('/api/v1/admin/modules/:moduleId', staff, async request => {
+    const { moduleId } = z.object({ moduleId: z.string().uuid() }).parse(request.params);
+    return service.getModuleWorkspace(getDb(), moduleId);
+  });
+
+  app.patch('/api/v1/admin/modules/:moduleId', editors, async request => {
+    const { moduleId } = z.object({ moduleId: z.string().uuid() }).parse(request.params);
+    const body = updateModuleSchema.parse(request.body);
+    const module = await service.updatePathwayModule(
+      getDb(),
+      moduleId,
+      body,
+      actorOf(request),
+    );
+    return { module };
+  });
+
+  app.delete('/api/v1/admin/modules/:moduleId', editors, async request => {
+    const { moduleId } = z.object({ moduleId: z.string().uuid() }).parse(request.params);
+    return service.deletePathwayModule(getDb(), moduleId, actorOf(request));
+  });
+
+  app.get('/api/v1/admin/pathway/analytics', staff, async () =>
+    getPathwayAnalytics(getDb()),
+  );
 
   app.post('/api/v1/admin/modules/:moduleId/topics', editors, async request => {
     const { moduleId } = z.object({ moduleId: z.string().uuid() }).parse(request.params);

@@ -186,7 +186,7 @@ export function EngineLessonPage({
               pressed && styles.actionPressed,
             ]}
           >
-            <Text style={styles.secondaryActionText}>کورس پر واپس</Text>
+            <Text style={styles.secondaryActionText}>نقشے پر واپس</Text>
           </Pressable>
         </View>
       </ScrollView>
@@ -213,7 +213,7 @@ export function EngineLessonPage({
           onPress={onBack}
           style={styles.secondaryAction}
         >
-          <Text style={styles.secondaryActionText}>کورس پر واپس</Text>
+          <Text style={styles.secondaryActionText}>نقشے پر واپس</Text>
         </Pressable>
       </View>
     );

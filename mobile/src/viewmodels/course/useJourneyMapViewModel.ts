@@ -1,14 +1,13 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { CoursePathDTO } from '@loq/contracts';
+import type { PathwayDTO } from '@loq/contracts';
 import {
   buildJourneyMap,
   type JourneyMap,
 } from '../../models/journey/journeyMap';
 import type { OnboardingProfile } from '../../models/onboarding';
 import { describeEngineError } from '../../shared/api/client';
-import { DEFAULT_ENGINE_COURSE_SLUG } from '../../shared/api/config';
-import { fetchCoursePath } from '../../shared/api/engineApi';
+import { fetchPathway } from '../../shared/api/engineApi';
 import { queryKeys } from '../../shared/query/queryClient';
 
 export type JourneyLoadStatus = 'loading' | 'ready' | 'error';
@@ -27,31 +26,23 @@ export function useJourneyMapViewModel(
   const [selectedModuleId, setSelectedModuleId] = useState<string | null>(null);
   const displayName = profile?.name?.trim() || undefined;
 
-  const courseQuery = useQuery({
-    queryKey: queryKeys.coursePath(
-      DEFAULT_ENGINE_COURSE_SLUG,
-      displayName,
-      'ur',
-    ),
-    queryFn: () =>
-      fetchCoursePath(DEFAULT_ENGINE_COURSE_SLUG, {
-        displayName,
-        locale: 'ur',
-      }),
+  const pathwayQuery = useQuery({
+    queryKey: queryKeys.pathway(displayName, 'ur'),
+    queryFn: () => fetchPathway({ displayName, locale: 'ur' }),
     staleTime: 0,
   });
 
-  const path: CoursePathDTO | null = courseQuery.data ?? null;
+  const path: PathwayDTO | null = pathwayQuery.data ?? null;
 
   let status: JourneyLoadStatus = 'loading';
   if (path) {
     status = 'ready';
-  } else if (courseQuery.isError && !courseQuery.isFetching) {
+  } else if (pathwayQuery.isError && !pathwayQuery.isFetching) {
     status = 'error';
   }
 
-  const error = courseQuery.isError
-    ? describeEngineError(courseQuery.error)
+  const error = pathwayQuery.isError
+    ? describeEngineError(pathwayQuery.error)
     : null;
 
   const selectModule = useCallback(
@@ -79,7 +70,7 @@ export function useJourneyMapViewModel(
     [path, selectedModuleId, displayName],
   );
 
-  const { refetch } = courseQuery;
+  const { refetch } = pathwayQuery;
   const reload = useCallback(() => {
     refetch().catch(() => undefined);
   }, [refetch]);
