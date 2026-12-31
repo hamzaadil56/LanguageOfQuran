@@ -6,10 +6,11 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { ErrorBox, Loading, StatusBadge } from '@/components/ui';
 import { formatDate, formatNumber, formatPercent, pickEn } from '@/lib/format';
+import type { ModulesResponse, ModuleSummary } from '@/lib/types';
 
 interface Overview {
   counts: {
-    courses: number;
+    modules: number;
     lessons: number;
     publishedVersions: number;
     inReviewVersions: number;
@@ -37,30 +38,20 @@ interface Overview {
   };
 }
 
-interface CourseSummary {
-  id: string;
-  slug: string;
-  title: Record<string, string>;
-  lessonsCount: number;
-  publishedLessonsCount: number;
-  draftVersionsCount: number;
-  inReviewVersionsCount: number;
-}
-
 export default function OverviewPage() {
   const { user } = useAuth();
   const [data, setData] = useState<Overview | null>(null);
-  const [courses, setCourses] = useState<CourseSummary[]>([]);
+  const [modules, setModules] = useState<ModuleSummary[]>([]);
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
     Promise.all([
       api<Overview>('/api/v1/admin/overview'),
-      api<CourseSummary[]>('/api/v1/admin/courses'),
+      api<ModulesResponse>('/api/v1/admin/modules'),
     ])
-      .then(([overview, courseList]) => {
+      .then(([overview, moduleList]) => {
         setData(overview);
-        setCourses(courseList);
+        setModules(moduleList.modules);
       })
       .catch(setError);
   }, []);
@@ -84,8 +75,8 @@ export default function OverviewPage() {
           <Link className="btn" href="/library">
             Content library
           </Link>
-          <Link className="btn btn-primary" href="/courses">
-            Open courses →
+          <Link className="btn btn-primary" href="/modules">
+            Open modules →
           </Link>
         </div>
       </div>
@@ -120,8 +111,8 @@ export default function OverviewPage() {
       <div className="grid grid-2" style={{ alignItems: 'start' }}>
         <div className="card">
           <div className="card-head">
-            <div className="card-title">Courses</div>
-            <Link className="small" href="/courses">
+            <div className="card-title">Modules</div>
+            <Link className="small" href="/modules">
               Manage all →
             </Link>
           </div>
@@ -129,42 +120,45 @@ export default function OverviewPage() {
             <table className="table">
               <thead>
                 <tr>
-                  <th>Course</th>
+                  <th>Module</th>
+                  <th>Topics</th>
                   <th>Lessons</th>
                   <th>Published</th>
                   <th>Work in progress</th>
                 </tr>
               </thead>
               <tbody>
-                {courses.map(course => (
-                  <tr key={course.id}>
+                {modules.map(module => (
+                  <tr key={module.id}>
                     <td>
-                      <Link href={`/courses/${course.id}`} style={{ fontWeight: 600 }}>
-                        {pickEn(course.title)}
+                      <Link href={`/modules/${module.id}`} style={{ fontWeight: 600 }}>
+                        {pickEn(module.title)}
                       </Link>
-                      <div className="small muted mono">{course.slug}</div>
+                      <div className="small muted mono">{module.slug}</div>
                     </td>
-                    <td>{course.lessonsCount}</td>
-                    <td>{course.publishedLessonsCount}</td>
+                    <td>{module.topicsCount}</td>
+                    <td>{module.lessonsCount}</td>
+                    <td>{module.publishedLessonsCount}</td>
                     <td>
                       <div className="row-wrap">
-                        {course.draftVersionsCount > 0 && (
+                        {module.draftVersionsCount > 0 && (
                           <StatusBadge status="draft" />
                         )}
-                        {course.inReviewVersionsCount > 0 && (
+                        {module.inReviewVersionsCount > 0 && (
                           <StatusBadge status="in_review" />
                         )}
-                        {course.draftVersionsCount === 0 && course.inReviewVersionsCount === 0 && (
-                          <span className="small muted">Clean</span>
-                        )}
+                        {module.draftVersionsCount === 0 &&
+                          module.inReviewVersionsCount === 0 && (
+                            <span className="small muted">Clean</span>
+                          )}
                       </div>
                     </td>
                   </tr>
                 ))}
-                {courses.length === 0 && (
+                {modules.length === 0 && (
                   <tr>
-                    <td colSpan={4} className="muted">
-                      No courses yet. Create your first course from the Courses page.
+                    <td colSpan={5} className="muted">
+                      No modules yet. Create your first module from the Modules page.
                     </td>
                   </tr>
                 )}

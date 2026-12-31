@@ -4,6 +4,38 @@ import type {
   ValidationIssue,
 } from '@loq/contracts';
 
+export interface PathwaySummary {
+  id: string;
+  slug: string;
+  title: LocalizedText;
+  subtitle?: LocalizedText | null;
+  objective?: LocalizedText | null;
+  settings: any;
+  updatedAt: string;
+}
+
+export interface ModuleSummary {
+  id: string;
+  slug: string;
+  title: LocalizedText;
+  region?: LocalizedText | null;
+  tagline?: LocalizedText | null;
+  description?: LocalizedText | null;
+  symbol: string;
+  position: number;
+  topicsCount: number;
+  lessonsCount: number;
+  publishedLessonsCount: number;
+  draftVersionsCount: number;
+  inReviewVersionsCount: number;
+  updatedAt: string;
+}
+
+export interface ModulesResponse {
+  pathway: PathwaySummary;
+  modules: ModuleSummary[];
+}
+
 export interface VersionSummary {
   id: string;
   versionNumber: number;
@@ -33,13 +65,13 @@ export interface VersionDetail {
     publishedVersionId: string | null;
     topicId: string;
     moduleId: string;
-    courseId: string;
+    pathwayId: string;
   };
   context: {
-    courseTitle: LocalizedText;
+    pathwayTitle: LocalizedText;
     moduleTitle: LocalizedText;
     topicTitle: LocalizedText;
-    courseSettings: any;
+    pathwaySettings: any;
   };
   definition: LessonVersionDefinition;
   validation: {
