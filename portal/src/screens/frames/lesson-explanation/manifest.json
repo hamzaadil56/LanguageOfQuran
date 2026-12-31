@@ -1,0 +1,17 @@
+{
+  "id": "lesson-explanation",
+  "title": "Explanation",
+  "group": "lesson",
+  "description": "Explanation activity inside the lesson shell: heading, paragraph, info callout and an example block. Lesson title, step and content are seeded sample data from the letters lesson.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "سمجھ گیا، آگے بڑھیں"
+    }
+  ]
+}

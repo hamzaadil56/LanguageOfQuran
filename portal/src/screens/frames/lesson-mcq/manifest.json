@@ -1,0 +1,17 @@
+{
+  "id": "lesson-mcq",
+  "title": "Multiple choice",
+  "group": "lesson",
+  "description": "Single-answer multiple choice with three seeded options; the حروفِ ہجاء option is pre-selected as sample state.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "جواب دیں"
+    }
+  ]
+}

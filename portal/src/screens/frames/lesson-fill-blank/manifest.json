@@ -1,0 +1,17 @@
+{
+  "id": "lesson-fill-blank",
+  "title": "Fill blank",
+  "group": "lesson",
+  "description": "Fill-in-the-blank sentence with one empty blank (accepted letter ا) and a three-letter word bank. The sentence and word bank are sample data.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "جواب دیں"
+    }
+  ]
+}

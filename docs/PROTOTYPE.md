@@ -2,6 +2,8 @@
 
 This prototype validates the launch-focused 2D learning experience with the first Urdu mission for Huruf al-Hijja.
 
+> Paths in this document are relative to the `mobile/` workspace (the React Native app).
+
 ## Implemented
 
 - Entering a mission starts the first lesson immediately; there is no second roadmap inside the mission

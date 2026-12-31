@@ -1,0 +1,17 @@
+{
+  "id": "question-education",
+  "title": "Education question",
+  "group": "onboarding",
+  "description": "Education choice list with demo selection \"گریجویشن\" (sample value).",
+  "source": "mobile/src/pages/onboarding/QuestionsPage.tsx",
+  "hotspots": [
+    {
+      "id": "back",
+      "label": "واپس جائیں"
+    },
+    {
+      "id": "continue",
+      "label": "اگلا سوال"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "lesson-result",
+  "title": "Lesson result",
+  "group": "lesson",
+  "description": "Lesson result with a celebration hero (inline SVG and CSS confetti shapes), 100% / 5 of 5 correct / +45 XP badges and a concept mastery card. All scores, badges and concept names are sample data.",
+  "source": "mobile/src/pages/engine/EngineLessonPage.tsx",
+  "hotspots": [
+    {
+      "id": "restart",
+      "label": "دوبارہ کوشش کریں"
+    },
+    {
+      "id": "exit",
+      "label": "کورس پر واپس"
+    }
+  ]
+}

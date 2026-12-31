@@ -1,0 +1,17 @@
+{
+  "id": "lesson-image-question",
+  "title": "Image question",
+  "group": "lesson",
+  "description": "Image question with an inline SVG placeholder illustration (not real artwork) and three sample options بَ, بِ, بُ; بَ is pre-selected as sample state.",
+  "source": "mobile/src/components/engine/ActivityRenderer.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    },
+    {
+      "id": "submit",
+      "label": "جواب دیں"
+    }
+  ]
+}

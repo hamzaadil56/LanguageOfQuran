@@ -1,0 +1,13 @@
+{
+  "id": "course-map",
+  "title": "Course map",
+  "group": "course",
+  "description": "Journey map with the course title, learner greeting, XP and level, the active module banner, one topic station board (3D banner with an extruded edge, beveled face, and two shaded cylindrical rods, no wrapping card, no progress label), two lesson nodes (lesson 1 completed, lesson 2 current), and the start button in a footer at the bottom of the screen. Learner stats and lesson progress are sample data.",
+  "source": "mobile/src/pages/course/CourseMapPage.tsx",
+  "hotspots": [
+    {
+      "id": "start",
+      "label": "شروع کریں"
+    }
+  ]
+}

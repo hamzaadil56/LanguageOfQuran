@@ -1,0 +1,38 @@
+{
+  "id": "onboarding",
+  "name": "Onboarding",
+  "description": "First-run flow from splash through language selection, ustad intro, learner questions, daily plan and dua to the course map.",
+  "startScreenId": "splash",
+  "screenIds": [
+    "splash",
+    "language",
+    "ustad",
+    "question-name",
+    "question-age",
+    "question-education",
+    "question-profession",
+    "question-reason",
+    "plan",
+    "dua",
+    "course-map"
+  ],
+  "edges": [
+    { "id": "splash::continue", "from": "splash", "hotspot": "continue", "to": "language" },
+    { "id": "language::continue", "from": "language", "hotspot": "continue", "to": "ustad" },
+    { "id": "ustad::back", "from": "ustad", "hotspot": "back", "to": "language" },
+    { "id": "ustad::continue", "from": "ustad", "hotspot": "continue", "to": "question-name" },
+    { "id": "question-name::back", "from": "question-name", "hotspot": "back", "to": "ustad" },
+    { "id": "question-name::continue", "from": "question-name", "hotspot": "continue", "to": "question-age" },
+    { "id": "question-age::back", "from": "question-age", "hotspot": "back", "to": "question-name" },
+    { "id": "question-age::continue", "from": "question-age", "hotspot": "continue", "to": "question-education" },
+    { "id": "question-education::back", "from": "question-education", "hotspot": "back", "to": "question-age" },
+    { "id": "question-education::continue", "from": "question-education", "hotspot": "continue", "to": "question-profession" },
+    { "id": "question-profession::back", "from": "question-profession", "hotspot": "back", "to": "question-education" },
+    { "id": "question-profession::continue", "from": "question-profession", "hotspot": "continue", "to": "question-reason" },
+    { "id": "question-reason::back", "from": "question-reason", "hotspot": "back", "to": "question-profession" },
+    { "id": "question-reason::continue", "from": "question-reason", "hotspot": "continue", "to": "plan" },
+    { "id": "plan::back", "from": "plan", "hotspot": "back", "to": "question-reason" },
+    { "id": "plan::continue", "from": "plan", "hotspot": "continue", "to": "dua" },
+    { "id": "dua::continue", "from": "dua", "hotspot": "continue", "to": "course-map" }
+  ]
+}

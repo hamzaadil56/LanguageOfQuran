@@ -1,0 +1,8 @@
+{
+  "id": "course-map-loading",
+  "title": "Course map loading",
+  "group": "course",
+  "description": "Loading state with a centered orange spinner and the map-loading message. Static copy, no sample data.",
+  "source": "mobile/src/pages/course/CourseMapPage.tsx",
+  "hotspots": []
+}

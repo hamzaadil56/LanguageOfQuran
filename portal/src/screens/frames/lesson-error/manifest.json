@@ -1,0 +1,17 @@
+{
+  "id": "lesson-error",
+  "title": "Lesson error",
+  "group": "lesson",
+  "description": "Lesson load error with an inline SVG warning icon, the failure message and the no-active-question body. Static copy; the body text is the mobile fallback message, no sample data.",
+  "source": "mobile/src/pages/engine/EngineLessonPage.tsx",
+  "hotspots": [
+    {
+      "id": "retry",
+      "label": "دوبارہ کوشش کریں"
+    },
+    {
+      "id": "exit",
+      "label": "کورس پر واپس"
+    }
+  ]
+}

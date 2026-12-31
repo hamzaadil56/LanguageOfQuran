@@ -1,0 +1,17 @@
+{
+  "id": "question-reason",
+  "title": "Reason question",
+  "group": "onboarding",
+  "description": "Learning-reason choice list with demo selection \"قرآن کو سمجھنا\" (sample value); last question so it continues with آگے بڑھیں.",
+  "source": "mobile/src/pages/onboarding/QuestionsPage.tsx",
+  "hotspots": [
+    {
+      "id": "back",
+      "label": "واپس جائیں"
+    },
+    {
+      "id": "continue",
+      "label": "آگے بڑھیں"
+    }
+  ]
+}

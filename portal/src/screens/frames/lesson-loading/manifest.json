@@ -1,0 +1,13 @@
+{
+  "id": "lesson-loading",
+  "title": "Lesson loading",
+  "group": "lesson",
+  "description": "Loading state with the lesson header (back arrow -> exit), an empty step label, zero progress and a centered brand spinner. The lesson title is sample data from the letters lesson.",
+  "source": "mobile/src/pages/engine/EngineLessonPage.tsx",
+  "hotspots": [
+    {
+      "id": "exit",
+      "label": "واپس / باہر نکلیں"
+    }
+  ]
+}

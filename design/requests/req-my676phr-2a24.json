@@ -1,0 +1,12 @@
+{
+  "id": "req-my676phr-2a24",
+  "title": "Station board should not be inside the card!",
+  "requirements": "Remove the box in which the station board is there. There should only be the station board in that area and the button of the main submit button should be at the bottom.",
+  "references": [
+    "course-map"
+  ],
+  "flowId": null,
+  "attachTo": null,
+  "createdAt": "2026-12-27T18:44:36.888Z",
+  "status": "done"
+}
