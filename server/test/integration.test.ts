@@ -24,7 +24,6 @@ let app: Awaited<ReturnType<typeof buildApp>>;
 let adminToken = '';
 let authorToken = '';
 let reviewerToken = '';
-let seedCourseId = '';
 let seedLesson1Id = '';
 let seedLesson2Id = '';
 let seedDraftLessonId = '';
@@ -238,15 +237,20 @@ beforeAll(async () => {
     process.env.SEED_REVIEWER_PASSWORD ?? 'reviewer123',
   );
 
-  const courses = await api('GET', '/api/v1/admin/courses', adminToken);
-  expect(courses.status).toBe(200);
-  const seedCourse = courses.body.find((course: any) => course.slug === 'arabic-foundations');
-  expect(seedCourse).toBeTruthy();
-  seedCourseId = seedCourse.id;
-
-  const structure = await api('GET', `/api/v1/admin/courses/${seedCourseId}`, adminToken);
-  const seedLessons = structure.body.modules.flatMap((m: any) =>
-    m.topics.flatMap((t: any) => t.lessons),
+  const seedModules = await api('GET', '/api/v1/admin/modules', adminToken);
+  expect(seedModules.status).toBe(200);
+  expect(seedModules.body.pathway.slug).toBe('language-of-quran');
+  const seedModule = seedModules.body.modules.find((m: any) => m.slug === 'first-step');
+  expect(seedModule).toMatchObject({
+    slug: 'first-step',
+    topicsCount: 1,
+    lessonsCount: 3,
+    publishedLessonsCount: 2,
+  });
+  const structure = await api('GET', `/api/v1/admin/modules/${seedModule.id}`, adminToken);
+  expect(structure.status).toBe(200);
+  const seedLessons = structure.body.module.topics.flatMap((m: any) =>
+    m.lessons,
   );
   seedLesson1Id = seedLessons.find((l: any) => l.slug === 'huruf-al-hijja').id;
   seedLesson2Id = seedLessons.find((l: any) => l.slug === 'huruf-order-practice').id;
@@ -288,9 +292,29 @@ describe('auth, RBAC and admin overview', () => {
     expect(forbidden.status).toBe(403);
     const staffOverview = await api('GET', '/api/v1/admin/overview', reviewerToken);
     expect(staffOverview.status).toBe(200);
-    expect(staffOverview.body.counts.courses).toBeGreaterThanOrEqual(1);
+    expect(staffOverview.body.counts.modules).toBeGreaterThanOrEqual(1);
     expect(staffOverview.body.learning.sessions).toBeGreaterThanOrEqual(0);
     expect(Array.isArray(staffOverview.body.recentAudit)).toBe(true);
+
+    const learnerModules = await api('GET', '/api/v1/admin/modules', learner.token);
+    expect(learnerModules.status).toBe(403);
+  });
+
+  it('removes legacy course endpoints and validates module lookups', async () => {
+    expect((await api('GET', '/api/v1/admin/courses', adminToken)).status).toBe(404);
+    expect((await api('POST', '/api/v1/admin/courses', adminToken, {
+      slug: 'legacy-course', title: localized('کورس', 'Legacy Course'),
+    })).status).toBe(404);
+    expect((await api('GET', '/api/v1/courses/default/path', adminToken)).status).toBe(404);
+    const missing = await api('GET', `/api/v1/admin/modules/${randomUUID()}`, adminToken);
+    expect(missing.status).toBe(404);
+    expect(missing.body.error.message).toBe('Module not found');
+    expect((await api('PATCH', `/api/v1/admin/modules/${randomUUID()}`, authorToken, {
+      symbol: '✎',
+    })).status).toBe(404);
+    expect((await api('DELETE', `/api/v1/admin/modules/${randomUUID()}`, authorToken)).status).toBe(404);
+    const invalid = await api('GET', '/api/v1/admin/modules/not-a-uuid', adminToken);
+    expect(invalid.status).toBe(400);
   });
 
   it('enforces workflow role separation', async () => {
@@ -342,11 +366,12 @@ describe('learner delivery: full lesson 1 flow', () => {
   let sessionId = '';
   let runResult: any;
 
-  it('returns a locked/available course path from backend data', async () => {
+  it('returns a locked/available pathway from backend data', async () => {
     learner = await guest('Full Flow Learner');
-    const pathRes = await api('GET', '/api/v1/courses/default/path', learner.token);
+    const pathRes = await api('GET', '/api/v1/pathway/path', learner.token);
     expect(pathRes.status).toBe(200);
-    expect(pathRes.body.course.title.en).toBe('Foundations of Arabic');
+    expect(pathRes.body.pathway.title.en).toBe('Language of Quran');
+    expect(pathRes.body.pathway.title.ur).toBe('زبانِ قرآن');
     const lessons = pathRes.body.modules[0].topics[0].lessons;
     expect(lessons.map((l: any) => l.slug)).toEqual([
       'huruf-al-hijja',
@@ -364,7 +389,7 @@ describe('learner delivery: full lesson 1 flow', () => {
     ]);
     expect(pathRes.body.nextLessonId).toBe(seedLesson1Id);
 
-    const staffOnPath = await api('GET', '/api/v1/courses/default/path', adminToken);
+    const staffOnPath = await api('GET', '/api/v1/pathway/path', adminToken);
     expect(staffOnPath.status).toBe(400);
     expect(staffOnPath.body.error.code).toBe('LEARNER_REQUIRED');
   });
@@ -529,7 +554,7 @@ describe('learner delivery: full lesson 1 flow', () => {
     expect(dueRec.explanation.ur).toBeTruthy();
 
     // Unlocking: second lesson is now available.
-    const pathRes = await api('GET', '/api/v1/courses/default/path', learner.token);
+    const pathRes = await api('GET', '/api/v1/pathway/path', learner.token);
     const lessons = pathRes.body.modules[0].topics[0].lessons;
     expect(lessons[0].status).toBe('completed');
     expect(lessons[1].status).toBe('available');
@@ -712,10 +737,11 @@ describe('lesson analytics', () => {
   it('aggregates course analytics and platform metrics', async () => {
     const courseAnalytics = await api(
       'GET',
-      `/api/v1/admin/courses/${seedCourseId}/analytics`,
+      '/api/v1/admin/pathway/analytics',
       reviewerToken,
     );
     expect(courseAnalytics.status).toBe(200);
+    expect(courseAnalytics.body.pathwayId).toBeTruthy();
     const lessonStat = courseAnalytics.body.lessons.find(
       (l: any) => l.lessonId === seedLesson1Id,
     );
@@ -847,9 +873,49 @@ describe('staff preview simulator', () => {
   });
 });
 
+describe('module editing and deletion', () => {
+  it('updates and deletes a module with editor-only permissions', async () => {
+    const created = await api('POST', '/api/v1/admin/modules', authorToken, {
+      slug: `zzz-edit-module-${Date.now()}`,
+      title: localized('ترمیم ماڈیول', 'Editable Module'),
+      region: localized('علاقہ', 'Region'),
+      tagline: localized('ٹیگ', 'Tagline'),
+      description: localized('تفصیل', 'Description'),
+      symbol: '◈',
+      position: 99,
+    });
+    expect(created.status).toBe(200);
+    const moduleId = created.body.module.id;
+
+    expect((await api('PATCH', `/api/v1/admin/modules/${moduleId}`, reviewerToken, {
+      title: localized('نہیں', 'No'),
+    })).status).toBe(403);
+    expect((await api('DELETE', `/api/v1/admin/modules/${moduleId}`, reviewerToken)).status).toBe(403);
+
+    const updated = await api('PATCH', `/api/v1/admin/modules/${moduleId}`, authorToken, {
+      title: localized('ترمیم شدہ', 'Edited Module'),
+      symbol: '✎',
+      position: 5,
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.body.module.title.en).toBe('Edited Module');
+    expect(updated.body.module.symbol).toBe('✎');
+    expect(updated.body.module.position).toBe(5);
+
+    const workspace = await api('GET', `/api/v1/admin/modules/${moduleId}`, authorToken);
+    expect(workspace.status).toBe(200);
+    expect(workspace.body.module.title.en).toBe('Edited Module');
+
+    const removed = await api('DELETE', `/api/v1/admin/modules/${moduleId}`, authorToken);
+    expect(removed.status).toBe(200);
+    expect(removed.body.deleted).toBe(true);
+    expect((await api('GET', `/api/v1/admin/modules/${moduleId}`, authorToken)).status).toBe(404);
+    const list = await api('GET', '/api/v1/admin/modules', authorToken);
+    expect(list.body.modules.some((m: any) => m.id === moduleId)).toBe(false);
+  });
+});
+
 describe('authoring workflow, AI review gate, publishing and validation', () => {
-  let courseId = '';
-  let courseSlug = '';
   let moduleId = '';
   let topicId = '';
   let lessonId = '';
@@ -940,19 +1006,9 @@ describe('authoring workflow, AI review gate, publishing and validation', () => 
   };
 
   it('rejects saving invalid definitions and blocks submission', async () => {
-    courseSlug = `workflow-course-${Date.now()}`;
-    const course = await api('POST', '/api/v1/admin/courses', authorToken, {
-      slug: courseSlug,
-      title: localized('کورس', 'Workflow Course'),
-      subtitle: localized('ٹیسٹ', 'Test course'),
-      objective: localized('مقصد', 'Objective'),
-    });
-    expect(course.status).toBe(200);
-    courseId = course.body.course.id;
-
-    const moduleRes = await api('POST', `/api/v1/admin/courses/${courseId}/modules`, authorToken, {
-      slug: 'module-one',
-      title: localized('ماڈیول', 'Module One'),
+    const moduleRes = await api('POST', '/api/v1/admin/modules', authorToken, {
+      slug: `aaa-workflow-module-${Date.now()}`,
+      title: localized('ماڈیول', 'Workflow Module'),
       region: localized('علاقہ', 'Region'),
       tagline: localized('ٹیگ لائن', 'Tagline'),
       description: localized('تفصیل', 'Description'),
@@ -1129,11 +1185,13 @@ describe('authoring workflow, AI review gate, publishing and validation', () => 
     );
     expect(editPublished.status).toBe(409);
 
-    const learner = await guest('New Course Learner');
-    const pathRes = await api('GET', `/api/v1/courses/${courseSlug}/path`, learner.token);
+    const learner = await guest('New Pathway Learner');
+    const pathRes = await api('GET', '/api/v1/pathway/path', learner.token);
     expect(pathRes.status).toBe(200);
-    expect(pathRes.body.modules[0].topics[0].lessons[0].id).toBe(lessonId);
-    expect(pathRes.body.modules[0].topics[0].lessons[0].status).toBe('available');
+    const workflowModule = pathRes.body.modules.find((m: any) => m.id === moduleId);
+    expect(workflowModule).toBeTruthy();
+    expect(workflowModule.topics[0].lessons[0].id).toBe(lessonId);
+    expect(workflowModule.topics[0].lessons[0].status).toBe('available');
 
     const outcome = await runSession({
       token: learner.token,
@@ -1181,7 +1239,7 @@ describe('authoring workflow, AI review gate, publishing and validation', () => 
 
     const courseAnalytics = await api(
       'GET',
-      `/api/v1/admin/courses/${courseId}/analytics`,
+      '/api/v1/admin/pathway/analytics',
       adminToken,
     );
     expect(courseAnalytics.status).toBe(200);
@@ -1272,21 +1330,16 @@ describe('authoring workflow, AI review gate, publishing and validation', () => 
 describe('adaptive enforcement routing and prerequisites', () => {
   it('routes to an alternative node when adaptive mode is enforce', async () => {
     const suffix = Date.now();
-    const course = await api('POST', '/api/v1/admin/courses', authorToken, {
-      slug: `enforce-course-${suffix}`,
-      title: localized('لازمی کورس', 'Enforced Adaptive Course'),
-    });
-    expect(course.status).toBe(200);
-    const courseId = course.body.course.id;
-    const module = await api('POST', `/api/v1/admin/courses/${courseId}/modules`, authorToken, {
-      slug: 'm1',
-      title: localized('ماڈیول'),
-      region: localized('علاقہ'),
-      tagline: localized('ٹیگ'),
-      description: localized('تفصیل'),
+    const module = await api('POST', '/api/v1/admin/modules', authorToken, {
+      slug: `aaa-enforce-module-${suffix}`,
+      title: localized('لازمی ماڈیول', 'Enforced Adaptive Module'),
+      region: localized('علاقہ', 'Region'),
+      tagline: localized('ٹیگ', 'Tagline'),
+      description: localized('تفصیل', 'Description'),
       symbol: '◉',
       position: 0,
     });
+    expect(module.status).toBe(200);
     const topic = await api('POST', `/api/v1/admin/modules/${module.body.module.id}/topics`, authorToken, {
       slug: 't1',
       title: localized('موضوع'),
@@ -1403,7 +1456,7 @@ describe('adaptive enforcement routing and prerequisites', () => {
     expect(published.status, JSON.stringify(published.body)).toBe(200);
 
     const learner = await guest('Enforce Learner');
-    const pathRes = await api('GET', `/api/v1/courses/${course.body.course.slug}/path`, learner.token);
+    const pathRes = await api('GET', '/api/v1/pathway/path', learner.token);
     expect(pathRes.status).toBe(200);
 
     const launch = await api('POST', `/api/v1/lessons/${lessonId}/sessions`, learner.token, {});

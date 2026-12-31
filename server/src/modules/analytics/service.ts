@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { Database } from '../../db/client';
+import { resolvePathway } from '../pathway/service';
 
 async function queryRows<T>(db: Database, query: SQL): Promise<T[]> {
   const result = await db.execute(query);
@@ -223,7 +224,9 @@ export async function getLessonAnalytics(
   };
 }
 
-export async function getCourseAnalytics(db: Database, courseId: string) {
+export async function getPathwayAnalytics(db: Database) {
+  const pathway = await resolvePathway(db);
+  const pathwayId = pathway.id;
   const lessonRows = await queryRows<{
     lesson_id: string;
     title: Record<string, string>;
@@ -251,7 +254,7 @@ export async function getCourseAnalytics(db: Database, courseId: string) {
       JOIN modules m ON m.id = t.module_id
       LEFT JOIN learning_sessions s
         ON s.lesson_id = l.id AND s.is_preview = false
-      WHERE m.course_id = ${courseId}
+      WHERE m.course_id = ${pathwayId}
       GROUP BY l.id, l.title, m.position, t.position, l.position
       ORDER BY m.position, t.position, l.position
     `,
@@ -278,7 +281,7 @@ export async function getCourseAnalytics(db: Database, courseId: string) {
         JOIN lessons l ON l.id = s.lesson_id
         JOIN topics t ON t.id = l.topic_id
         JOIN modules m ON m.id = t.module_id
-        WHERE m.course_id = ${courseId} AND s.is_preview = false
+        WHERE m.course_id = ${pathwayId} AND s.is_preview = false
       )
       GROUP BY c.id, c.title
       HAVING avg(cm.mastery_score) < 0.65
@@ -300,14 +303,15 @@ export async function getCourseAnalytics(db: Database, courseId: string) {
       JOIN lessons l ON l.id = s.lesson_id
       JOIN topics t ON t.id = l.topic_id
       JOIN modules m ON m.id = t.module_id
-      WHERE m.course_id = ${courseId} AND s.is_preview = false
+      WHERE m.course_id = ${pathwayId} AND s.is_preview = false
       GROUP BY ad.action, ad.reason_code
       ORDER BY count DESC
     `,
   );
 
   return {
-    courseId,
+    pathwayId,
+    pathwayTitle: pathway.title,
     lessons: lessonRows.map(row => ({
       lessonId: row.lesson_id,
       title: row.title,

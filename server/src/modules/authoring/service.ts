@@ -42,6 +42,7 @@ import {
 } from './repository';
 import { validateLessonVersionDefinition } from './validation';
 import { getLessonAnalytics } from '../analytics/service';
+import { resolvePathway } from '../pathway/service';
 
 export interface Actor {
   id: string;
@@ -70,53 +71,82 @@ async function logAudit(
 }
 
 // ---------------------------------------------------------------------------
-// Courses, modules, topics, lessons
+// Pathway, modules, topics, lessons
 // ---------------------------------------------------------------------------
 
-export async function listCourses(db: Database) {
-  const courseRows = await db.select().from(courses).orderBy(asc(courses.createdAt));
-  return Promise.all(
-    courseRows.map(async course => {
-      const structure = await getCourseStructure(db, course.id);
-      const lessonsList = structure.modules.flatMap(m =>
-        m.topics.flatMap(t => t.lessons),
-      );
+export async function listPathwayModules(db: Database) {
+  const pathway = await resolvePathway(db);
+  const structure = await getPathwayStructure(db, pathway.id);
+  return {
+    pathway: {
+      id: pathway.id,
+      slug: pathway.slug,
+      title: pathway.title,
+      subtitle: pathway.subtitle,
+      objective: pathway.objective,
+      settings: pathway.settings,
+      updatedAt: pathway.updatedAt,
+    },
+    modules: structure.modules.map(module => {
+      const lessonsList = module.topics.flatMap(topic => topic.lessons);
       return {
-        id: course.id,
-        slug: course.slug,
-        title: course.title,
-        subtitle: course.subtitle,
-        objective: course.objective,
-        settings: course.settings,
-        createdAt: course.createdAt,
-        updatedAt: course.updatedAt,
-        modulesCount: structure.modules.length,
+        id: module.id,
+        slug: module.slug,
+        title: module.title,
+        region: module.region,
+        tagline: module.tagline,
+        description: module.description,
+        symbol: module.symbol,
+        position: module.position,
+        topicsCount: module.topics.length,
         lessonsCount: lessonsList.length,
         publishedLessonsCount: lessonsList.filter(
           lesson => lesson.publishedVersionId !== null,
         ).length,
         draftVersionsCount: lessonsList.reduce(
           (sum, lesson) =>
-            sum + lesson.versions.filter(v => v.status === 'draft').length,
+            sum + lesson.versions.filter(version => version.status === 'draft').length,
           0,
         ),
         inReviewVersionsCount: lessonsList.reduce(
           (sum, lesson) =>
-            sum + lesson.versions.filter(v => v.status === 'in_review').length,
+            sum + lesson.versions.filter(version => version.status === 'in_review').length,
           0,
         ),
+        updatedAt: module.updatedAt,
       };
     }),
-  );
+  };
 }
 
-export async function createCourse(
+export async function getModuleWorkspace(db: Database, moduleId: string) {
+  const pathway = await resolvePathway(db);
+  const structure = await getPathwayStructure(db, pathway.id);
+  const module = structure.modules.find(candidate => candidate.id === moduleId);
+  if (!module) {
+    throw notFound('Module not found');
+  }
+  return {
+    pathway: {
+      id: pathway.id,
+      slug: pathway.slug,
+      title: pathway.title,
+      subtitle: pathway.subtitle,
+      objective: pathway.objective,
+      settings: pathway.settings,
+      updatedAt: pathway.updatedAt,
+    },
+    module,
+  };
+}
+
+export async function createPathway(
   db: Database,
-  input: courseSettingsCreateInput,
+  input: pathwayCreateInput,
   actor: Actor,
 ) {
   const settings: CourseSettings = courseSettingsSchema.parse(input.settings ?? {});
-  const [course] = await db
+  const [pathway] = await db
     .insert(courses)
     .values({
       slug: input.slug,
@@ -127,14 +157,14 @@ export async function createCourse(
       createdBy: actor.id,
     })
     .returning();
-  await logAudit(db, actor.id, 'course.created', 'course', course.id, {
-    slug: course.slug,
+  await logAudit(db, actor.id, 'pathway.created', 'pathway', pathway.id, {
+    slug: pathway.slug,
   });
-  return course;
+  return pathway;
 }
 
 // Local input type keeps the service decoupled from request-only schema details.
-interface courseSettingsCreateInput {
+interface pathwayCreateInput {
   slug: string;
   title: Record<string, string>;
   subtitle?: Record<string, string>;
@@ -142,19 +172,28 @@ interface courseSettingsCreateInput {
   settings?: Partial<CourseSettings>;
 }
 
-export async function getCourseStructure(db: Database, courseId: string) {
-  const [course] = await db
+export async function createPathwayModule(
+  db: Database,
+  input: createModuleSchemaRef,
+  actor: Actor,
+) {
+  const pathway = await resolvePathway(db);
+  return createModule(db, pathway.id, input, actor);
+}
+
+export async function getPathwayStructure(db: Database, pathwayId: string) {
+  const [pathway] = await db
     .select()
     .from(courses)
-    .where(eq(courses.id, courseId))
+    .where(eq(courses.id, pathwayId))
     .limit(1);
-  if (!course) {
-    throw notFound('Course not found');
+  if (!pathway) {
+    throw notFound('Pathway not found');
   }
   const moduleRows = await db
     .select()
     .from(modules)
-    .where(eq(modules.courseId, courseId))
+    .where(eq(modules.courseId, pathwayId))
     .orderBy(asc(modules.position), asc(modules.createdAt));
   const moduleIds = moduleRows.map(m => m.id);
   const topicRows =
@@ -202,15 +241,15 @@ export async function getCourseStructure(db: Database, courseId: string) {
       : [];
 
   return {
-    course: {
-      id: course.id,
-      slug: course.slug,
-      title: course.title,
-      subtitle: course.subtitle,
-      objective: course.objective,
-      settings: course.settings,
-      createdAt: course.createdAt,
-      updatedAt: course.updatedAt,
+    pathway: {
+      id: pathway.id,
+      slug: pathway.slug,
+      title: pathway.title,
+      subtitle: pathway.subtitle,
+      objective: pathway.objective,
+      settings: pathway.settings,
+      createdAt: pathway.createdAt,
+      updatedAt: pathway.updatedAt,
     },
     modules: moduleRows.map(module => ({
       id: module.id,
@@ -222,6 +261,8 @@ export async function getCourseStructure(db: Database, courseId: string) {
       description: module.description,
       symbol: module.symbol,
       position: module.position,
+      createdAt: module.createdAt,
+      updatedAt: module.updatedAt,
       topics: topicRows
         .filter(topic => topic.moduleId === module.id)
         .map(topic => ({
@@ -266,59 +307,85 @@ export async function getCourseStructure(db: Database, courseId: string) {
   };
 }
 
-export async function updateCourse(
+export async function updatePathwayModule(
   db: Database,
-  courseId: string,
+  moduleId: string,
   input: {
+    slug?: string;
     title?: Record<string, string>;
-    subtitle?: Record<string, string>;
-    objective?: Record<string, string>;
-    settings?: Partial<CourseSettings>;
+    region?: Record<string, string>;
+    tagline?: Record<string, string>;
+    description?: Record<string, string>;
+    symbol?: string;
+    position?: number;
   },
   actor: Actor,
 ) {
+  const pathway = await resolvePathway(db);
   const [existing] = await db
     .select()
-    .from(courses)
-    .where(eq(courses.id, courseId))
+    .from(modules)
+    .where(eq(modules.id, moduleId))
     .limit(1);
-  if (!existing) {
-    throw notFound('Course not found');
+  if (!existing || existing.courseId !== pathway.id) {
+    throw notFound('Module not found');
   }
-  const nextSettings = input.settings
-    ? courseSettingsSchema.parse({ ...existing.settings, ...input.settings })
-    : existing.settings;
   const [updated] = await db
-    .update(courses)
+    .update(modules)
     .set({
+      slug: input.slug ?? existing.slug,
       title: input.title ?? existing.title,
-      subtitle: input.subtitle ?? existing.subtitle,
-      objective: input.objective ?? existing.objective,
-      settings: nextSettings,
+      region: input.region ?? existing.region,
+      tagline: input.tagline ?? existing.tagline,
+      description: input.description ?? existing.description,
+      symbol: input.symbol ?? existing.symbol,
+      position: input.position ?? existing.position,
       updatedAt: new Date(),
     })
-    .where(eq(courses.id, courseId))
+    .where(eq(modules.id, moduleId))
     .returning();
-  await logAudit(db, actor.id, 'course.updated', 'course', courseId, {
-    settingsChanged: Boolean(input.settings),
+  await logAudit(db, actor.id, 'module.updated', 'module', moduleId, {
+    pathwayId: pathway.id,
   });
   return updated;
 }
 
+export async function deletePathwayModule(
+  db: Database,
+  moduleId: string,
+  actor: Actor,
+) {
+  const pathway = await resolvePathway(db);
+  const [existing] = await db
+    .select()
+    .from(modules)
+    .where(eq(modules.id, moduleId))
+    .limit(1);
+  if (!existing || existing.courseId !== pathway.id) {
+    throw notFound('Module not found');
+  }
+  await db.delete(modules).where(eq(modules.id, moduleId));
+  await logAudit(db, actor.id, 'module.deleted', 'module', moduleId, {
+    pathwayId: pathway.id,
+    slug: existing.slug,
+  });
+  return { deleted: true };
+}
+
 export async function createModule(
   db: Database,
-  courseId: string,
+  pathwayId: string,
   input: createModuleSchemaRef,
   actor: Actor,
 ) {
-  const [course] = await db.select().from(courses).where(eq(courses.id, courseId)).limit(1);
-  if (!course) {
-    throw notFound('Course not found');
+  const [pathway] = await db.select().from(courses).where(eq(courses.id, pathwayId)).limit(1);
+  if (!pathway) {
+    throw notFound('Pathway not found');
   }
   const [module] = await db
     .insert(modules)
     .values({
-      courseId,
+      courseId: pathwayId,
       slug: input.slug,
       title: input.title,
       region: input.region,
@@ -329,7 +396,7 @@ export async function createModule(
     })
     .returning();
   await logAudit(db, actor.id, 'module.created', 'module', module.id, {
-    courseId,
+    pathwayId,
   });
   return module;
 }
@@ -734,13 +801,13 @@ export async function getVersionDetail(db: Database, versionId: string) {
       publishedVersionId: bundle.lesson.publishedVersionId,
       topicId: bundle.topic.id,
       moduleId: bundle.module.id,
-      courseId: bundle.course.id,
+      pathwayId: bundle.course.id,
     },
     context: {
-      courseTitle: bundle.course.title,
+      pathwayTitle: bundle.course.title,
       moduleTitle: bundle.module.title,
       topicTitle: bundle.topic.title,
-      courseSettings: bundle.course.settings,
+      pathwaySettings: bundle.course.settings,
     },
     definition,
     validation,
@@ -1152,9 +1219,9 @@ export async function removeActivityAlternative(
 // ---------------------------------------------------------------------------
 
 export async function getAdminOverview(db: Database) {
-  const [[courseCount], [lessonCount], [publishedCount], [inReviewCount], [learnerCount], [attemptCount]] =
+  const [[moduleCount], [lessonCount], [publishedCount], [inReviewCount], [learnerCount], [attemptCount]] =
     await Promise.all([
-      db.select({ value: count() }).from(courses),
+      db.select({ value: count() }).from(modules),
       db.select({ value: count() }).from(lessons),
       db
         .select({ value: count() })
@@ -1184,7 +1251,7 @@ export async function getAdminOverview(db: Database) {
     .limit(15);
   return {
     counts: {
-      courses: Number(courseCount?.value ?? 0),
+      modules: Number(moduleCount?.value ?? 0),
       lessons: Number(lessonCount?.value ?? 0),
       publishedVersions: Number(publishedCount?.value ?? 0),
       inReviewVersions: Number(inReviewCount?.value ?? 0),

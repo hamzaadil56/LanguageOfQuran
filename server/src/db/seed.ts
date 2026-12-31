@@ -1067,14 +1067,10 @@ async function main() {
     await db.insert(achievementDefinitions).values(def).onConflictDoNothing();
   }
 
-  const [existingCourse] = await db
-    .select()
-    .from(courses)
-    .where(eq(courses.slug, 'arabic-foundations'))
-    .limit(1);
+  const [existingCourse] = await db.select().from(courses).limit(1);
   if (existingCourse && !reset) {
     // eslint-disable-next-line no-console
-    console.log('Seed data already present. Set SEED_RESET=true to rebuild the demo course.');
+    console.log('Seed data already present. Set SEED_RESET=true to rebuild the demo pathway.');
     return;
   }
 
@@ -1178,14 +1174,14 @@ async function main() {
     authorActor,
   );
 
-  // ---- Course structure ----------------------------------------------------
-  const course = await authoring.createCourse(
+  // ---- Pathway and module structure ----------------------------------------
+  const pathway = await authoring.createPathway(
     db,
     {
-      slug: 'arabic-foundations',
-      title: loc('عربی زبان کی بنیادیں', 'Foundations of Arabic'),
-      subtitle: loc('حروف اور حرکات سے آغاز', 'Starting with letters and harakat'),
-      objective: loc('حروفِ ہجاء اور بنیادی حرکات کو پہچاننا اور درست استعمال کرنا', 'Recognise and correctly use the Arabic letters and basic harakat'),
+      slug: 'language-of-quran',
+      title: loc('زبانِ قرآن', 'Language of Quran'),
+      subtitle: loc('قرآن سمجھنے کا سفر', 'A journey to understanding the Quran'),
+      objective: loc('قرآن کی زبان سمجھیں', 'Understand the language of the Quran'),
       settings: {
         ...DEFAULT_COURSE_SETTINGS,
         defaultLocale: 'ur',
@@ -1197,7 +1193,7 @@ async function main() {
 
   const moduleRow = await authoring.createModule(
     db,
-    course.id,
+    pathway.id,
     {
       slug: 'first-step',
       title: loc('پہلا قدم', 'The First Step'),
@@ -1435,7 +1431,7 @@ async function main() {
   // eslint-disable-next-line no-console
   console.log(`  Reviewer: ${reviewer.email} / ${process.env.SEED_REVIEWER_PASSWORD ?? 'reviewer123'}`);
   // eslint-disable-next-line no-console
-  console.log(`  Course:   ${course.slug} (${course.id})`);
+  console.log(`  Pathway:   ${pathway.slug} (${pathway.id})`);
 }
 
 main()
