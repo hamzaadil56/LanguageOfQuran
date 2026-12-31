@@ -22,6 +22,7 @@ import { config } from '../config';
 import { hashPassword } from '../lib/password';
 import * as authoring from '../modules/authoring/service';
 import type { Actor } from '../modules/authoring/service';
+import { PATHWAY_METADATA, backfillPathway } from '../modules/pathway/service';
 
 function loc(ur: string, en?: string): LocalizedText {
   return localizedTextSchema.parse(en ? { ur, en } : { ur });
@@ -1069,6 +1070,7 @@ async function main() {
 
   const [existingCourse] = await db.select().from(courses).limit(1);
   if (existingCourse && !reset) {
+    await backfillPathway(db);
     // eslint-disable-next-line no-console
     console.log('Seed data already present. Set SEED_RESET=true to rebuild the demo pathway.');
     return;
@@ -1178,10 +1180,10 @@ async function main() {
   const pathway = await authoring.createPathway(
     db,
     {
-      slug: 'language-of-quran',
-      title: loc('زبانِ قرآن', 'Language of Quran'),
-      subtitle: loc('قرآن سمجھنے کا سفر', 'A journey to understanding the Quran'),
-      objective: loc('قرآن کی زبان سمجھیں', 'Understand the language of the Quran'),
+      slug: PATHWAY_METADATA.slug,
+      title: PATHWAY_METADATA.title,
+      subtitle: PATHWAY_METADATA.subtitle,
+      objective: PATHWAY_METADATA.objective,
       settings: {
         ...DEFAULT_COURSE_SETTINGS,
         defaultLocale: 'ur',

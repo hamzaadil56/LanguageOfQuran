@@ -109,6 +109,7 @@ Key guarantees implemented:
 │   │   ├── shared/query/queryClient.ts
 │   │   ├── models/engine/{types,reveal,sectionNotice}.ts
 │   │   ├── models/journey/journeyMap.ts  # PathwayDTO → JourneyMap view model
+│   │   ├── viewmodels/course/useJourneyMapViewModel.ts
 │   │   ├── viewmodels/engine/useEngineLessonViewModel.ts
 │   │   ├── components/engine/{ActivityRenderer,CompletionToast,ResultCelebration}.tsx
 │   │   ├── pages/engine/EngineLessonPage.tsx
@@ -665,8 +666,11 @@ Runs at <http://localhost:3000>. Auth token and user are stored in `localStorage
 
 - Module cards show slug, localized title/description, topics count, published lessons, draft and
   in-review badges, total lessons, and updated date.
-- Editors get a **+ New module** modal (slug, localized title/region/tagline/description, symbol);
-  there is no pathway creation UI because the Language of Quran pathway is fixed and seeded.
+- Editors get a **+ New module** modal (slug, localized title/region/tagline/description, symbol,
+  position); position defaults to the next integer after the current modules' highest position.
+  Modules are ordered by `position` ascending, then `slug` ascending, in both the admin structure
+  and the learner pathway. There is no pathway creation UI because the Language of Quran pathway
+  is fixed and seeded.
 - A read-only **Pathway defaults** card summarises adaptive default, review intervals, and
   gamification defaults from pathway settings.
 - Module workspace (`/modules/[moduleId]`): breadcrumb back to Modules, module stat cards (topics,
@@ -789,7 +793,7 @@ appropriate 4xx/5xx status.
 | `GET /api/v1/admin/modules` | staff | `{ pathway, modules }`: pathway metadata + module summaries (topics/lessons/published/draft/in-review counts) |
 | `POST /api/v1/admin/modules` | editor | Create module in the pathway (`slug`, localized title/region/tagline/description, symbol, position) |
 | `GET /api/v1/admin/modules/:moduleId` | staff | `{ pathway, module }` workspace tree: topics → objectives & lessons → versions |
-| `PATCH /api/v1/admin/modules/:moduleId` | editor | Update module metadata (partial `createModuleSchema` fields) |
+| `PATCH /api/v1/admin/modules/:moduleId` | editor | Update module metadata (`updateModuleSchema` optional fields) |
 | `DELETE /api/v1/admin/modules/:moduleId` | editor | Delete module; DB cascade removes topics, lessons, versions, and learner progress |
 | `GET /api/v1/admin/pathway/analytics` | staff | Pathway analytics: lessons, difficult concepts, adaptive decisions |
 | `POST /api/v1/admin/modules/:moduleId/topics` | editor | Add topic |
@@ -894,8 +898,10 @@ communicationModes, difficulty, estimatedSeconds, conceptIds}, progress{current,
   chapters, topics, lesson nodes, and the next-lesson dock). `CoursePathHeader` reads
   `model.pathway.title` and renders the active module banner; `LearningPath` renders the selected
   module's topic banners and concentric lesson nodes. The footer dock
-  (`testID="pathway-map-footer"`) starts the next lesson or shows `زبانِ قرآن مکمل` when the
-  pathway is complete. Loading, error (`نقشہ لوڈ نہیں ہو سکا` fallback with retry) and empty
+  (`testID="pathway-map-footer"`) starts the next lesson when one is available; a completed
+  pathway shows the disabled button and title `زبانِ قرآن مکمل` with `تمام اسباق مکمل`. Empty and
+  mastery-blocked pathways show their own disabled status copy (`دستیاب نہیں`) instead of the
+  completion copy. Loading, error (`نقشہ لوڈ نہیں ہو سکا` fallback with retry) and empty
   (`زبانِ قرآن میں ابھی کوئی ماڈیول شائع نہیں ہوا`) states are handled on the map itself.
   Tapping a lesson opens `EngineLessonPage`; returning refreshes the pathway.
 - **Lesson player** (`mobile/src/pages/engine/EngineLessonPage.tsx` +
@@ -984,7 +990,10 @@ lesson material as backend data — no new Arabic grammar was invented. It creat
   `ur` and locales `ur`, `en`, `ar`.
 
 Seed reset truncates learning/content tables (including audit logs, sessions, learners, versions)
-then rebuilds everything; it never leaves partial demo data.
+then rebuilds everything; it never leaves partial demo data. Non-reset seed and `npm run db:migrate`
+run `backfillPathway`: any legacy metadata or extra pathway roots are non-destructively consolidated
+into the single `language-of-quran` root by moving their modules (renaming slug conflicts) and
+deleting the now-empty extra root rows.
 
 ---
 
@@ -995,10 +1004,10 @@ Commands and expected results:
 ```bash
 npm run build:contracts     # contracts compile to dist
 npm run typecheck:server    # src tsconfig + test tsconfig
-npm run test:server         # Vitest: 47 tests (3 files) passing
+npm run test:server         # Vitest: 49 tests (3 files) passing
 npm run typecheck:admin     # next/tsc --noEmit
 npm run build:admin         # production build
-npm run test:mobile         # Jest: 9 suites, 43 tests passing
+npm run test:mobile         # Jest: 9 suites, 44 tests passing
 npm run typecheck:mobile    # mobile tsc --noEmit
 ```
 
@@ -1009,8 +1018,8 @@ npm run typecheck:mobile    # mobile tsc --noEmit
 - **Server integration tests** (`server/test/integration.test.ts`): run against
   `language_of_quran_test` (Vitest config sets `DATABASE_URL` and `UPLOADS_DIR=uploads-test`);
   migrate, reset-seed, then exercise auth/RBAC, removal of legacy API endpoints (they now return
-  404), module create/edit/delete and editor-only permissions, pathway/module structure CRUD,
-  definition validation and immutability, alternatives, full draft → review → publish workflow,
+  404), module create/edit/delete and editor-only permissions, shared position-then-slug module
+  ordering, legacy-root backfill on non-reset seed, pathway/module structure CRUD, definition validation and immutability, alternatives, full draft → review → publish workflow,
   AI-draft review note, learner pathway/session/attempt/hint/retry flow, gate pass/fail
   remediation routing, mastery/review/XP updates, preview mode isolation, pathway analytics
   excluding previews, and audit logging.

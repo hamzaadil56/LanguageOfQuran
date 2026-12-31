@@ -182,6 +182,10 @@ test('renders an empty pathway with a disabled footer start button', async () =>
     }).length,
   ).toBeGreaterThan(0);
   expect(disabledState(tree, 'start-next-lesson-button')).toBe(true);
+  const startButton = tree.root
+    .findAllByProps({ testID: 'start-next-lesson-button' })
+    .find(node => node.props.accessibilityLabel !== undefined);
+  expect(startButton?.props.accessibilityLabel).toBe('دستیاب نہیں');
 });
 
 test('renders an empty pathway when modules exist but no lessons are published', async () => {
@@ -204,14 +208,45 @@ test('renders an empty pathway when modules exist but no lessons are published',
     0,
   );
   expect(disabledState(tree, 'start-next-lesson-button')).toBe(true);
+  const startButton = tree.root
+    .findAllByProps({ testID: 'start-next-lesson-button' })
+    .find(node => node.props.accessibilityLabel !== undefined);
+  expect(startButton?.props.accessibilityLabel).toBe('دستیاب نہیں');
 });
 
-test('shows pathway complete when there is no next lesson', async () => {
+test('renders a blocked pathway with a disabled footer start button', async () => {
   mockFetchPathway.mockResolvedValue({
     ...JOURNEY_PATH_FIXTURE,
     nextLessonId: null,
   });
-  const { tree } = await renderPage();
+  const { tree, onOpenLesson } = await renderPage();
+  await flush();
+
+  const footer = tree.root.findByProps({ testID: 'pathway-map-footer' });
+  expect(footer).toBeTruthy();
+  expect(disabledState(tree, 'start-next-lesson-button')).toBe(true);
+  const startButton = tree.root
+    .findAllByProps({ testID: 'start-next-lesson-button' })
+    .find(node => node.props.accessibilityLabel !== undefined);
+  if (!startButton) {
+    throw new Error('Expected start button');
+  }
+  expect(startButton.props.accessibilityLabel).toBe('دستیاب نہیں');
+  expect(
+    startButton.findAllByProps({ children: 'دستیاب نہیں' }).length,
+  ).toBeGreaterThan(0);
+  press(tree, 'start-next-lesson-button');
+  expect(onOpenLesson).not.toHaveBeenCalled();
+});
+
+test('shows pathway complete when there is no next lesson and all lessons are done', async () => {
+  mockFetchPathway.mockResolvedValue({
+    ...JOURNEY_PATH_FIXTURE,
+    nextLessonId: null,
+    completedLessons: 6,
+    totalLessons: 6,
+  });
+  const { tree, onOpenLesson } = await renderPage();
   await flush();
 
   const startButton = tree.root
@@ -221,5 +256,11 @@ test('shows pathway complete when there is no next lesson', async () => {
     throw new Error('Expected start button');
   }
   expect(disabledState(tree, 'start-next-lesson-button')).toBe(true);
-  expect(startButton.props.accessibilityLabel).toBe('سفر مکمل');
+  expect(startButton.props.accessibilityLabel).toBe('زبانِ قرآن مکمل');
+  expect(startButton.props.accessibilityLabel).not.toBe('سفر مکمل');
+  expect(
+    startButton.findAllByProps({ children: 'زبانِ قرآن مکمل' }).length,
+  ).toBeGreaterThan(0);
+  press(tree, 'start-next-lesson-button');
+  expect(onOpenLesson).not.toHaveBeenCalled();
 });

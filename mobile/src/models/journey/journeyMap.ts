@@ -239,25 +239,48 @@ export function buildJourneyMap(
   }
 
   const nextLesson = findNextLesson(path);
-  const dock: JourneyDock = nextLesson
-    ? {
-        eyebrow: 'اگلا سبق',
-        title: nextLesson.lessonTitle,
-        stepTitle: nextLesson.topicTitle,
-        icon: nextLesson.icon,
-        canStart: true,
-        buttonLabel: 'شروع کریں',
-        lessonId: nextLesson.lessonId,
-      }
-    : {
-        eyebrow: 'سفر مکمل',
-        title: 'زبانِ قرآن مکمل',
-        stepTitle: 'تمام اسباق مکمل',
-        icon: FALLBACK_ICON,
-        canStart: false,
-        buttonLabel: 'سفر مکمل',
-        lessonId: null,
-      };
+  let dock: JourneyDock;
+  if (nextLesson) {
+    dock = {
+      eyebrow: 'اگلا سبق',
+      title: nextLesson.lessonTitle,
+      stepTitle: nextLesson.topicTitle,
+      icon: nextLesson.icon,
+      canStart: true,
+      buttonLabel: 'شروع کریں',
+      lessonId: nextLesson.lessonId,
+    };
+  } else if (path.totalLessons > 0 && path.completedLessons >= path.totalLessons) {
+    dock = {
+      eyebrow: 'سفر مکمل',
+      title: 'زبانِ قرآن مکمل',
+      stepTitle: 'تمام اسباق مکمل',
+      icon: FALLBACK_ICON,
+      canStart: false,
+      buttonLabel: 'زبانِ قرآن مکمل',
+      lessonId: null,
+    };
+  } else if (path.totalLessons === 0) {
+    dock = {
+      eyebrow: 'سفر کا آغاز',
+      title: 'کوئی سبق شائع نہیں ہوا',
+      stepTitle: 'ابھی کوئی سبق دستیاب نہیں',
+      icon: FALLBACK_ICON,
+      canStart: false,
+      buttonLabel: 'دستیاب نہیں',
+      lessonId: null,
+    };
+  } else {
+    dock = {
+      eyebrow: 'اگلا قدم',
+      title: 'اگلا سبق مقفل',
+      stepTitle: 'پچھلے اسباق مکمل کریں',
+      icon: FALLBACK_ICON,
+      canStart: false,
+      buttonLabel: 'دستیاب نہیں',
+      lessonId: null,
+    };
+  }
 
   return {
     learner: {

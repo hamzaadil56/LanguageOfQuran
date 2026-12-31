@@ -28,6 +28,7 @@ export default function ModulesPage() {
 
   const modules = data.modules;
   const pathway = data.pathway;
+  const nextPosition = modules.reduce((max, module) => Math.max(max, module.position), -1) + 1;
 
   return (
     <div className="stack">
@@ -144,6 +145,7 @@ export default function ModulesPage() {
 
       {showCreate && (
         <CreateModuleModal
+          nextPosition={nextPosition}
           onClose={() => setShowCreate(false)}
           onCreated={() => {
             setShowCreate(false);
@@ -165,9 +167,11 @@ function slugify(value: string): string {
 }
 
 function CreateModuleModal({
+  nextPosition,
   onClose,
   onCreated,
 }: {
+  nextPosition: number;
   onClose: () => void;
   onCreated: () => void;
 }) {
@@ -177,6 +181,7 @@ function CreateModuleModal({
   const [tagline, setTagline] = useState<LocalizedText>(emptyLocalized());
   const [description, setDescription] = useState<LocalizedText>(emptyLocalized());
   const [symbol, setSymbol] = useState('◈');
+  const [position, setPosition] = useState(String(nextPosition));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -195,7 +200,7 @@ function CreateModuleModal({
           description:
             description.en || description.ur ? description : { ur: 'تفصیل', en: 'Description' },
           symbol,
-          position: 0,
+          position: Math.max(0, Number.parseInt(position, 10) || 0),
         },
       });
       onCreated();
@@ -258,6 +263,17 @@ function CreateModuleModal({
             />
           </Field>
         </div>
+        <Field label="Position" hint="Order in the pathway; lower positions appear first.">
+          <input
+            className="input"
+            type="number"
+            min={0}
+            step={1}
+            value={position}
+            onChange={event => setPosition(event.target.value)}
+            required
+          />
+        </Field>
         <LocalizedField label="Tagline" value={tagline} onChange={setTagline} />
         <LocalizedField
           label="Description"

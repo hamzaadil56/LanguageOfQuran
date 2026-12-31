@@ -14,7 +14,7 @@ import {
 } from '@loq/contracts';
 import { buildApp } from '../src/app';
 import { closeDb, getDb } from '../src/db/client';
-import { reviewItems } from '../src/db/schema';
+import { courses, modules, reviewItems } from '../src/db/schema';
 
 const DATABASE_URL =
   process.env.DATABASE_URL ??
@@ -913,6 +913,66 @@ describe('module editing and deletion', () => {
     const list = await api('GET', '/api/v1/admin/modules', authorToken);
     expect(list.body.modules.some((m: any) => m.id === moduleId)).toBe(false);
   });
+
+  it('orders modules by position then slug across admin and learner views', async () => {
+    const suffix = Date.now();
+    const firstSlug = `zzz-order-first-${suffix}`;
+    const secondSlug = `bbb-order-second-${suffix}`;
+    const payload = (slug: string, position: number) => ({
+      slug,
+      title: localized('ترتیب ماڈیول', `Order Module ${position}`),
+      region: localized('علاقہ', 'Region'),
+      tagline: localized('ٹیگ', 'Tagline'),
+      description: localized('تفصیل', 'Description'),
+      symbol: '◈',
+      position,
+    });
+
+    const first = await api('POST', '/api/v1/admin/modules', authorToken, payload(firstSlug, 50));
+    expect(first.status).toBe(200);
+    const second = await api('POST', '/api/v1/admin/modules', authorToken, payload(secondSlug, 51));
+    expect(second.status).toBe(200);
+    const firstId = first.body.module.id as string;
+    const secondId = second.body.module.id as string;
+
+    const learner = await guest('Ordering Learner');
+    const adminOrder = async () => {
+      const list = await api('GET', '/api/v1/admin/modules', authorToken);
+      expect(list.status).toBe(200);
+      return (list.body.modules as Array<{ id: string }>).map(m => m.id);
+    };
+    const learnerOrder = async () => {
+      const pathRes = await api('GET', '/api/v1/pathway/path', learner.token);
+      expect(pathRes.status).toBe(200);
+      return (pathRes.body.modules as Array<{ id: string }>).map(m => m.id);
+    };
+
+    const assertOrder = (ids: string[]) => {
+      const firstIndex = ids.indexOf(firstId);
+      const secondIndex = ids.indexOf(secondId);
+      expect(firstIndex).toBeGreaterThanOrEqual(0);
+      expect(secondIndex).toBeGreaterThanOrEqual(0);
+      expect(firstIndex).toBeLessThan(secondIndex);
+    };
+
+    let adminIds = await adminOrder();
+    let learnerIds = await learnerOrder();
+    assertOrder(adminIds);
+    assertOrder(learnerIds);
+
+    const patched = await api('PATCH', `/api/v1/admin/modules/${secondId}`, authorToken, {
+      slug: `aaa-order-${suffix}`,
+    });
+    expect(patched.status).toBe(200);
+
+    adminIds = await adminOrder();
+    learnerIds = await learnerOrder();
+    assertOrder(adminIds);
+    assertOrder(learnerIds);
+
+    expect((await api('DELETE', `/api/v1/admin/modules/${firstId}`, authorToken)).status).toBe(200);
+    expect((await api('DELETE', `/api/v1/admin/modules/${secondId}`, authorToken)).status).toBe(200);
+  });
 });
 
 describe('authoring workflow, AI review gate, publishing and validation', () => {
@@ -1484,6 +1544,94 @@ describe('adaptive enforcement routing and prerequisites', () => {
     );
     expect(second.body.sessionStatus).toBe('completed');
     expect(second.body.result.percentage).toBe(50);
+  });
+});
+
+describe('pathway upgrade backfill', () => {
+  it('migrates legacy metadata and merges legacy roots on non-reset seed', async () => {
+    const db = getDb();
+    const [root] = await db.select().from(courses).limit(1);
+    expect(root).toBeTruthy();
+
+    await db
+      .update(courses)
+      .set({
+        slug: 'arabic-foundations',
+        title: localized('عربی زبان کی بنیادیں', 'Foundations of Arabic'),
+        subtitle: localized('عربی سیکھیں', 'Learn Arabic'),
+        objective: localized('عربی کی بنیادیں سمجھیں', 'Understand Arabic foundations'),
+      })
+      .where(eq(courses.id, root.id));
+
+    const suffix = Date.now();
+    const legacySlug = `legacy-root-${suffix}`;
+    const [legacyCourse] = await db
+      .insert(courses)
+      .values({
+        slug: legacySlug,
+        title: localized('پرانا راستہ', 'Legacy Pathway'),
+        subtitle: localized('پرانا', 'Legacy'),
+        objective: localized('پرانا مقصد', 'Legacy objective'),
+        settings: root.settings,
+        createdBy: root.createdBy,
+      })
+      .returning();
+
+    await db.insert(modules).values({
+      courseId: legacyCourse.id,
+      slug: 'first-step',
+      title: localized('پرانا پہلا قدم', 'Legacy First Step'),
+      region: localized('علاقہ', 'Region'),
+      tagline: localized('ٹیگ', 'Tagline'),
+      description: localized('تفصیل', 'Description'),
+      symbol: '◈',
+      position: 0,
+    });
+    const uniqueSlug = `legacy-unique-${suffix}`;
+    await db.insert(modules).values({
+      courseId: legacyCourse.id,
+      slug: uniqueSlug,
+      title: localized('منفرد ماڈیول', 'Legacy Unique Module'),
+      region: localized('علاقہ', 'Region'),
+      tagline: localized('ٹیگ', 'Tagline'),
+      description: localized('تفصیل', 'Description'),
+      symbol: '◈',
+      position: 1,
+    });
+
+    execSync('npm run db:seed', {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        DATABASE_URL,
+        JWT_SECRET: process.env.JWT_SECRET ?? 'test-secret-that-is-long-enough',
+        SEED_RESET: '',
+      },
+      stdio: 'pipe',
+    });
+
+    const modulesRes = await api('GET', '/api/v1/admin/modules', adminToken);
+    expect(modulesRes.status).toBe(200);
+    expect(modulesRes.body.pathway.slug).toBe('language-of-quran');
+    expect(modulesRes.body.pathway.title.en).toBe('Language of Quran');
+    expect(modulesRes.body.pathway.title.ur).toBe('زبانِ قرآن');
+
+    const courseRows = await db.select().from(courses);
+    expect(courseRows).toHaveLength(1);
+    expect(courseRows[0].id).toBe(root.id);
+
+    const slugs = (modulesRes.body.modules as Array<{ slug: string }>).map(m => m.slug);
+    expect(slugs).toContain(`first-step-${legacySlug}`);
+    expect(slugs).toContain(uniqueSlug);
+    const movedRows = await db.select().from(modules);
+    expect(
+      movedRows.find(module => module.slug === `first-step-${legacySlug}`)?.courseId,
+    ).toBe(root.id);
+    expect(movedRows.find(module => module.slug === uniqueSlug)?.courseId).toBe(root.id);
+
+    const overview = await api('GET', '/api/v1/admin/overview', adminToken);
+    expect(overview.status).toBe(200);
+    expect(overview.body.counts.modules).toBe(modulesRes.body.modules.length);
   });
 });
 

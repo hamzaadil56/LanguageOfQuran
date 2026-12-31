@@ -194,7 +194,7 @@ export async function getPathwayStructure(db: Database, pathwayId: string) {
     .select()
     .from(modules)
     .where(eq(modules.courseId, pathwayId))
-    .orderBy(asc(modules.position), asc(modules.createdAt));
+    .orderBy(asc(modules.position), asc(modules.slug));
   const moduleIds = moduleRows.map(m => m.id);
   const topicRows =
     moduleIds.length > 0
