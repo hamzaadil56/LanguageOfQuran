@@ -2,8 +2,9 @@
 
 > Backend-controlled, adaptive learning content platform for **Language of Quran**.
 > The mobile app no longer needs hardcoded lessons, questions, answer options, or lesson sequences:
-> authors design courses in the Admin Content Studio, reviewers approve them, and the backend
-> serves immutable published version snapshots to learners and explains every adaptive decision.
+> authors design modules of the Language of Quran pathway in the Admin Content Studio, reviewers
+> approve them, and the backend serves immutable published version snapshots to learners and
+> explains every adaptive decision.
 
 ---
 
@@ -38,12 +39,12 @@ A production-shaped vertical slice of a data-driven learning platform, delivered
 | --- | --- | --- | --- |
 | Shared contracts | `packages/contracts` | TypeScript + Zod 4 | Single source of truth for content, flow, delivery, validation, and API payload schemas |
 | Learning API | `server` | Fastify 5, Drizzle ORM, node-postgres, `@fastify/jwt`, scrypt | Auth, authoring, versioning, publishing, session runtime, adaptive engine, mastery, reviews, analytics, OpenAPI docs |
-| Admin Content Studio | `admin` | Next.js 16 App Router, React 19, hand-written CSS | Course workspace, lesson flow builder, 14 activity builders, alternatives, validation, workflow, preview simulator, analytics, library, audit log |
-| Mobile learner | `mobile` (`@loq/mobile`) | React Native, Expo modules | Original journey/levels map and mission engine as the default course experience; backend-driven course path and lesson player (published lessons, 14 activity renderers, RTL Arabic) open from a dedicated backend-course entry |
+| Admin Content Studio | `admin` | Next.js 16 App Router, React 19, hand-written CSS | Pathway module workspace, lesson flow builder, 14 activity builders, alternatives, validation, workflow, preview simulator, analytics, library, audit log |
+| Mobile learner | `mobile` (`@loq/mobile`) | React Native, Expo modules | Backend-driven Language of Quran pathway journey map and lesson player (published lessons, 14 activity renderers, RTL Arabic) |
 
 Key guarantees implemented:
 
-- **No hardcoded lesson content in the mobile app.** Course structure, lesson flow, prompts, options, hints, feedback, and answers are delivered by the API. The mobile app ships only generic renderers and presentation strings.
+- **No hardcoded lesson content in the mobile app.** Pathway structure, lesson flow, prompts, options, hints, feedback, and answers are delivered by the API. The mobile app ships only generic renderers and presentation strings.
 - **Immutable published snapshots.** Publishing compiles the lesson definition into a `compiled_snapshot` JSON blob on the version row; each `learning_sessions` row pins both the snapshot and its own runtime state, so later edits never mutate an in-flight or historical session.
 - **Human review before publishing.** Draft → `in_review` → `published` → `archived`; reviewer approval is mandatory before publish; any `origin: "ai_draft"` activity additionally requires a non-empty human review note at publish time.
 - **Deterministic adaptive logic.** Mastery, review scheduling, and adaptive recommendations are pure, explainable functions with reason codes — no generative AI in the core loop.
@@ -62,7 +63,7 @@ Key guarantees implemented:
 │       ├── common.ts              # LocalizedText, RichTextBlock, enums, errors
 │       ├── activities.ts          # 14 activity payload schemas, inputs, alternatives
 │       ├── flow.ts                # sections/nodes/activities/transitions, settings, defaults
-│       ├── content.ts             # course/module/topic/lesson/concept/asset inputs
+│       ├── content.ts             # pathway/module/topic/lesson/concept/asset inputs
 │       ├── delivery.ts            # learner DTOs (path, session, attempt, hint, validation)
 │       └── index.ts
 ├── server/
@@ -87,8 +88,8 @@ Key guarantees implemented:
 │       │   ├── login/page.tsx
 │       │   └── (portal)/
 │       │       ├── overview/page.tsx
-│       │       ├── courses/page.tsx
-│       │       ├── courses/[courseId]/page.tsx
+│       │       ├── modules/page.tsx
+│       │       ├── modules/[moduleId]/page.tsx
 │       │       ├── lessons/[lessonId]/page.tsx
 │       │       ├── library/page.tsx
 │       │       ├── analytics/page.tsx
@@ -105,11 +106,13 @@ Key guarantees implemented:
 ├── mobile/                        # @loq/mobile — React Native learner app
 │   ├── src/
 │   │   ├── shared/api/{config,client,engineApi}.ts
-│   │   ├── models/engine/{types,reveal}.ts
-│   │   ├── viewmodels/engine/{useEngineCourseViewModel,useEngineLessonViewModel}.ts
-│   │   ├── components/engine/ActivityRenderer.tsx
-│   │   ├── pages/engine/{EngineCoursePage,EngineCourseView,EngineLessonPage}.tsx
-│   │   ├── pages/course/CourseMapPage.tsx  # journey map + backend course entry
+│   │   ├── shared/query/queryClient.ts
+│   │   ├── models/engine/{types,reveal,sectionNotice}.ts
+│   │   ├── models/journey/journeyMap.ts  # PathwayDTO → JourneyMap view model
+│   │   ├── viewmodels/engine/useEngineLessonViewModel.ts
+│   │   ├── components/engine/{ActivityRenderer,CompletionToast,ResultCelebration}.tsx
+│   │   ├── pages/engine/EngineLessonPage.tsx
+│   │   ├── pages/course/CourseMapPage.tsx  # pathway journey map (historical path kept)
 │   │   ├── viewmodels/app/useAppViewModel.ts
 │   │   └── app/AppNavigator.tsx
 │   ├── android/, ios/             # native Android / iOS projects
@@ -159,14 +162,14 @@ SEED_RESET=true npm run db:seed
 ```
 
 The seed command truncates learning/content tables (staff accounts are re-created) and loads the
-demo course described in [section 16](#16-seeded-demo-content--worked-example).
+Language of Quran pathway described in [section 16](#16-seeded-demo-content--worked-example).
 
 Seeded staff accounts:
 
 | Role | Email | Password | Capabilities |
 | --- | --- | --- | --- |
-| Admin | `admin@loq.local` | `admin123` | Everything: authoring, review, publish, overview, audit |
-| Author | `author@loq.local` | `author123` | Create/edit drafts, upload assets, submit for review, preview |
+| Admin | `admin@loq.local` | `admin123` | Everything: authoring, module management, review, publish, overview, audit |
+| Author | `author@loq.local` | `author123` | Create/edit/delete modules, edit drafts, upload assets, submit for review, preview |
 | Reviewer | `reviewer@loq.local` | `reviewer123` | Review, approve/request changes, publish, preview, analytics |
 
 ### 4. Run the API and Admin Studio
@@ -224,7 +227,7 @@ The system is split into five clear concerns that only communicate through typed
 ┌─────────────────────────────┐        ┌──────────────────────────────┐
 │  Admin Content Studio       │        │  Mobile Learner App          │
 │  (Next.js, port 3000)       │        │  (React Native)              │
-│  course / flow / activity   │        │  guest auth → path → session │
+│  module / flow / activity   │        │  guest auth → path → session │
 │  builders, review, preview  │        │  generic activity renderer   │
 └──────────────┬──────────────┘        └───────────────┬──────────────┘
                │ staff JWT                             │ learner JWT
@@ -241,7 +244,7 @@ The system is split into five clear concerns that only communicate through typed
 │           ▼                    ▼                       ▼             │
 │  ┌─────────────────┐  ┌──────────────────┐  ┌─────────────────────┐  │
 │  │ Activity registry│ │ Analytics service│ │ Audit log           │  │
-│  │ sanitize/evaluate│ │ lesson/course/   │ │ every mutation      │  │
+│  │ sanitize/evaluate│ │ lesson/pathway/  │ │ every mutation      │  │
 │  │ 14 types         │ │ platform metrics │ │                     │  │
 │  └─────────────────┘  └──────────────────┘  └─────────────────────┘  │
 └───────────────────────────────────┬──────────────────────────────────┘
@@ -249,15 +252,15 @@ The system is split into five clear concerns that only communicate through typed
                         PostgreSQL (Drizzle ORM)
 ```
 
-- **Content management** owns courses → modules → topics → lessons, concepts/prerequisites,
-  reusable content items, assets, and versioned lesson definitions. Nothing is served to learners
-  from draft state.
+- **Content management** owns the single Language of Quran pathway → modules → topics → lessons,
+  concepts/prerequisites, reusable content items, assets, and versioned lesson definitions.
+  Nothing is served to learners from draft state.
 - **Delivery** compiles a published version into a snapshot, creates a learner session pinned to
   that snapshot, and returns public activity items with answers stripped.
 - **Learning progression** runs the session state machine (nodes, retries, gates, transitions),
   scores attempts, updates mastery/reviews/XP, and writes adaptive decisions.
 - **Analytics** aggregates non-preview sessions only: lesson completion/accuracy/activity stats,
-  concept mastery, adaptive decision counts, course rollups, and platform totals.
+  concept mastery, adaptive decision counts, pathway rollups, and platform totals.
 - **Adaptive learning** is a pure rule engine invoked after each attempt; it can only explain
   (`suggest`) or route (`enforce`) to activities/nodes that the author explicitly wired.
 
@@ -273,8 +276,8 @@ All tables live in `server/src/db/schema.ts`; the migration is
 | Table | Notes |
 | --- | --- |
 | `admin_users` | Staff accounts (`admin`, `author`, `reviewer`), scrypt password hash, display name |
-| `courses` | Slug, localized title/subtitle/objective, `settings` JSON (locale list, review policy, mastery model, gamification, `aiReviewRequired`) |
-| `modules`, `topics`, `learning_objectives` | Course structure; objectives link a concept and cognitive level |
+| `courses` | Internal singleton pathway root (one row): slug, localized title/subtitle/objective, `settings` JSON (locale list, review policy, mastery model, gamification, `aiReviewRequired`). No new rows are created through the API. |
+| `modules`, `topics`, `learning_objectives` | Pathway structure; modules belong to the pathway root (`modules.course_id`); objectives link a concept and cognitive level |
 | `lessons` | Belongs to topic; tracks `published_version_id` |
 | `lesson_versions` | `version_number`, `status` (`draft`/`in_review`/`published`/`archived`), `settings`, reviewer fields, `compiled_snapshot` |
 | `lesson_sections` | Ordered sections (`key`, localized title, icon, kind: lesson/practice/assessment/review) |
@@ -502,7 +505,7 @@ Alternatives are author-managed per source activity through `POST/DELETE
 ## 9. Mastery model
 
 `computeMastery(evidences, model, reviewStats)` in `server/src/modules/learning/mastery.ts` is a
-pure function over the latest 20 evidence items. Defaults live in `course.settings.masteryModel`:
+pure function over the latest 20 evidence items. Defaults live in `pathway.settings.masteryModel`:
 
 - Weights: accuracy `0.35`, independence `0.20`, transfer `0.15`, retention `0.15`,
   consistency `0.15`.
@@ -531,7 +534,7 @@ evidence count, breakdown).
 ## 10. Spaced repetition (review scheduling)
 
 `server/src/modules/learning/review.ts` implements a deterministic ladder driven by
-`course.settings.reviewPolicy` (lesson `reviewPolicy` can override intervals):
+`pathway.settings.reviewPolicy` (lesson `reviewPolicy` can override intervals):
 
 - Defaults: `initialIntervalHours: 24`, `intervalsDays: [1, 3, 7, 14, 30]`, `growthFactor: 1.5`,
   `lapseFactor: 0.5`, `maxIntervalDays: 120`.
@@ -553,8 +556,8 @@ the platform metric `dueReviews` counts active items with `due_at <= now()`.
 - **XP**: `gamification.xpPerActivity` (default 10) is credited to the ledger for each completed
   activity item (not preview); `xpPerLesson` (default 25) is added on lesson completion. Result
   payload exposes `xpEarned`.
-- **Levels**: `level = floor(xp / 100) + 1` (course path learner summary).
-- **Progress/unlocks**: completing a lesson updates `lesson_progress`; the course path exposes
+- **Levels**: `level = floor(xp / 100) + 1` (pathway learner summary).
+- **Progress/unlocks**: completing a lesson updates `lesson_progress`; the pathway path exposes
   lesson status `locked`/`available`/`in_progress`/`completed`, unlocks the next lesson according
   to sequence (previous lesson completed), and returns module/topic status, milestones from lesson
   sections, `nextLessonId`, `completedLessons`, `totalLessons`.
@@ -566,7 +569,7 @@ the platform metric `dueReviews` counts active items with `due_at <= now()`.
   - Lesson: sessions started/completed/active/stale active/abandoned, completion rate, average
     score, per-activity attempts/learners/accuracy/average attempts/hints/average response time,
     concept mastery averages, adaptive decision counts by action/reason.
-  - Course: per-lesson sessions/completions/completion rate/average score, difficult concepts
+  - Pathway: per-lesson sessions/completions/completion rate/average score, difficult concepts
     (average mastery < 0.65, top 10), adaptive decision counts.
   - Platform: active learners, sessions, completions, attempts, average accuracy, XP awarded, due
     reviews (all excluding preview-only learners/sessions), plus top lessons.
@@ -592,7 +595,7 @@ draft ──submit-review──▶ in_review ──approve──▶ in_review (r
   `reviewedBy`/`reviewNote` but keeps the version `in_review`; request changes returns it to
   `draft` with the note.
 - **Publish** requires `in_review` + `reviewedBy` (else `422 REVIEW_REQUIRED`). Any activity with
-  `origin: "ai_draft"` requires a non-empty review/publish note when `course.settings.aiReviewRequired`
+  `origin: "ai_draft"` requires a non-empty review/publish note when `pathway.settings.aiReviewRequired`
   is true (else `422 AI_REVIEW_NOTE_REQUIRED`). Publishing compiles the snapshot, archives the
   previous published version, updates the lesson's `publishedVersionId`, and writes audit logs.
 - Creating a new version (`POST /api/v1/admin/lessons/:lessonId/versions` with optional
@@ -627,8 +630,8 @@ Errors block publish/submit; warnings inform authors.
 
 | Action | admin | author | reviewer | learner |
 | --- | --- | --- | --- | --- |
-| Read admin endpoints (overview, courses, versions, library, analytics, audit) | ✅ | ✅ | ✅ | ❌ |
-| Create/edit course structure, concepts, content items, assets, draft definitions, alternatives, clone versions | ✅ | ✅ | ❌ | ❌ |
+| Read admin endpoints (overview, modules, versions, library, analytics, audit) | ✅ | ✅ | ✅ | ❌ |
+| Create/edit/delete modules and pathway structure, concepts, content items, assets, draft definitions, alternatives, clone versions | ✅ | ✅ | ❌ | ❌ |
 | Submit for review | ✅ | ✅ | ❌ | ❌ |
 | Approve / request changes / publish | ✅ | ❌ | ✅ | ❌ |
 | Preview sessions (`preview: true`) & auto-answer | ✅ | ✅ | ✅ | ❌ |
@@ -653,24 +656,33 @@ Runs at <http://localhost:3000>. Auth token and user are stored in `localStorage
 
 ### Overview (`/overview`)
 
-- KPIs: published versions, in-review count, learners, sessions, completion rate, average
-  accuracy, XP awarded, due reviews.
-- Courses table (lessons, published lessons, drafts/in-review badges) and recent audit entries.
+- KPI cards: published versions (with in-review count), learners and sessions, lesson completion,
+  and average accuracy (with attempts and XP awarded).
+- Modules table (topics, lessons, published lessons, draft/in-review badges) linking to module
+  workspaces, plus recent audit entries.
 
-### Courses (`/courses`, `/courses/[courseId]`)
+### Modules (`/modules`, `/modules/[moduleId]`)
 
-- Course cards with lesson/draft/review counts and a create-course modal.
-- Course workspace tree: modules → topics → objectives → lessons, with modals to add modules,
-  topics, lessons, and objectives.
-- Each lesson row shows published/latest/draft version badges and links to the **Lesson builder**
-  and **Lesson analytics**.
-- Course defaults panel summarises review policy, mastery model, gamification, locales, and AI
-  review requirement.
+- Module cards show slug, localized title/description, topics count, published lessons, draft and
+  in-review badges, total lessons, and updated date.
+- Editors get a **+ New module** modal (slug, localized title/region/tagline/description, symbol);
+  there is no pathway creation UI because the Language of Quran pathway is fixed and seeded.
+- A read-only **Pathway defaults** card summarises adaptive default, review intervals, and
+  gamification defaults from pathway settings.
+- Module workspace (`/modules/[moduleId]`): breadcrumb back to Modules, module stat cards (topics,
+  lessons, published lessons, in-review lessons), and a tree of topics → objectives and lessons
+  with modals to add topics, lessons, and objectives.
+- Editors get **Edit module** (prefilled modal for slug/title/region/symbol/tagline/description/
+  position, `PATCH`) and **Delete module** (confirmation warning that topics, lessons, versions,
+  and learner progress will be deleted, then `DELETE` and redirect to `/modules`).
+- Each lesson row shows published/unpublished status, latest and draft version badges, and links to
+  the lesson builder.
 
 ### Lesson builder (`/lessons/[lessonId]`)
 
-Header shows breadcrumb, status badge, version selector context, unsaved-changes badge, and
-**Save draft** (persists the whole definition with `PUT /admin/versions/:versionId/definition`).
+Header shows a Modules → module → lesson breadcrumb, status badge, version selector context,
+unsaved-changes badge, and **Save draft** (persists the whole definition with
+`PUT /admin/versions/:versionId/definition`).
 Also supports version switching and creating a new draft from published/archived versions in the
 workflow tab.
 
@@ -683,7 +695,7 @@ Tabs:
    - Sections modal: add/remove/reorder sections, edit key/title/icon/kind; deleting a section moves
      its nodes to unsectioned.
    - Center panel when no node selected: **Lesson settings** (feedback policy, adaptive policy
-     mode, gate pass threshold, lesson XP override, review intervals ladder, course review policy
+     mode, gate pass threshold, lesson XP override, review intervals ladder, pathway review policy
      summary), flow-at-a-glance counts, quick guide.
    - Node editor (`NodeEditor`): localized node title, kind, section, key; per-kind config
      (`maxAttemptsPerItem` for activity; `passThreshold`, `scoringMode`, `maxAttempts` for
@@ -740,11 +752,12 @@ Tabs:
 - **Assets**: table of uploaded media with previews, URLs, kind, mime type/size, alt/caption and
   upload modal (base64 upload; audio/image/diagram/document; 25 MB limit).
 
-### Analytics (`/analytics?course=<id>`)
+### Analytics (`/analytics`)
 
-- Platform KPI strip (learners, sessions, completion, average accuracy, XP, due reviews).
-- Course selector with query-param support; lesson performance table linking to builders;
-  difficult concepts (average mastery < 65%); adaptive decision counts.
+- Pathway analytics for the single Language of Quran pathway (no selector): KPI cards for
+  learners/sessions, completion rate, average accuracy, XP awarded and due reviews.
+- Lesson performance table linking to builders; difficult concepts (average mastery < 65%);
+  adaptive decision counts.
 
 ### Audit Log (`/audit`)
 
@@ -772,13 +785,13 @@ appropriate 4xx/5xx status.
 
 | Method & path | Role | Description |
 | --- | --- | --- |
-| `GET /api/v1/admin/overview` | staff | Counts, recent audit, platform learning metrics |
-| `GET /api/v1/admin/courses` | staff | Course summaries (modules/lessons/published/draft/in-review counts) |
-| `POST /api/v1/admin/courses` | editor | Create course (`slug`, localized title/subtitle/objective, settings) |
-| `GET /api/v1/admin/courses/:courseId` | staff | Full course workspace tree |
-| `PATCH /api/v1/admin/courses/:courseId` | editor | Update course fields/settings |
-| `GET /api/v1/admin/courses/:courseId/analytics` | staff | Course analytics |
-| `POST /api/v1/admin/courses/:courseId/modules` | editor | Add module |
+| `GET /api/v1/admin/overview` | staff | Counts (including `modules`), recent audit, platform learning metrics |
+| `GET /api/v1/admin/modules` | staff | `{ pathway, modules }`: pathway metadata + module summaries (topics/lessons/published/draft/in-review counts) |
+| `POST /api/v1/admin/modules` | editor | Create module in the pathway (`slug`, localized title/region/tagline/description, symbol, position) |
+| `GET /api/v1/admin/modules/:moduleId` | staff | `{ pathway, module }` workspace tree: topics → objectives & lessons → versions |
+| `PATCH /api/v1/admin/modules/:moduleId` | editor | Update module metadata (partial `createModuleSchema` fields) |
+| `DELETE /api/v1/admin/modules/:moduleId` | editor | Delete module; DB cascade removes topics, lessons, versions, and learner progress |
+| `GET /api/v1/admin/pathway/analytics` | staff | Pathway analytics: lessons, difficult concepts, adaptive decisions |
 | `POST /api/v1/admin/modules/:moduleId/topics` | editor | Add topic |
 | `PATCH /api/v1/admin/topics/:topicId` | editor | Update topic |
 | `POST /api/v1/admin/topics/:topicId/objectives` | editor | Add learning objective linked to a concept |
@@ -811,7 +824,7 @@ appropriate 4xx/5xx status.
 | `GET /api/v1/learners/me/review-items` | learner | Due/active review items |
 | `GET /api/v1/learners/me/recommendations` | learner | Deterministic recommendations from mastery/reviews/prerequisites |
 | `POST /api/v1/learners/me/events` | learner | Batch learning events (max 100) |
-| `GET /api/v1/courses/:slug/path` | learner | Backend-driven course path for the learner |
+| `GET /api/v1/pathway/path` | learner | Single Language of Quran pathway (`PathwayDTO`); staff tokens receive 400 `LEARNER_REQUIRED` |
 | `POST /api/v1/lessons/:lessonId/sessions` | learner or staff (preview) | Resume active session or launch new session pinned to published (or draft for preview) snapshot |
 | `GET /api/v1/sessions/:sessionId` | owner / staff preview | Session view with current public item or result |
 | `POST /api/v1/sessions/:sessionId/hint` | owner / staff preview | `{itemId}` → next hint |
@@ -828,8 +841,8 @@ curl -s -X POST http://localhost:4000/api/v1/auth/learner/guest \
   -d '{"displayName":"Ali","locale":"ur"}'
 # → {"token":"…","user":{"id":"…","role":"learner","displayName":"Ali","locale":"ur"}}
 
-# 2. Course path
-curl -s http://localhost:4000/api/v1/courses/arabic-foundations/path \
+# 2. Pathway path
+curl -s http://localhost:4000/api/v1/pathway/path \
   -H "authorization: Bearer $TOKEN"
 
 # 3. Launch / resume a lesson session
@@ -861,30 +874,30 @@ communicationModes, difficulty, estimatedSeconds, conceptIds}, progress{current,
 ### Backend client (`mobile/src/shared/api`)
 
 - `config.ts`: resolves `API_BASE_URL` (`globalThis.__LOQ_API_URL__` → platform default
-  `http://localhost:4000` / `http://10.0.2.2:4000`), `DEFAULT_ENGINE_COURSE_SLUG =
-  'arabic-foundations'`, and `isBackendEnabled()` (disabled in Jest unless
-  `globalThis.__LOQ_ENABLE_BACKEND__` is set so the existing static-engine tests stay deterministic
-  and offline).
+  `http://localhost:4000` / `http://10.0.2.2:4000`) and exposes `isBackendEnabled()` (false under
+  Jest unless `globalThis.__LOQ_ENABLE_BACKEND__` is set).
 - `client.ts`: fetch wrapper with JSON parsing, bearer token, `EngineApiError` (status + code) and
   Urdu error descriptions (`describeEngineError`).
 - `engineApi.ts`: caches a guest learner token in memory/localStorage, auto-registers a guest on
-  demand, retries once on 401 (e.g. after DB reset), and exposes `fetchCoursePath`,
+  demand, retries once on 401 (e.g. after DB reset), and exposes `fetchPathway`,
   `launchLessonSession`, `fetchLessonSession`, `submitLessonAttempt`, `requestLessonHint`.
+  `fetchPathway(options)` calls `GET /api/v1/pathway/path` and returns `PathwayDTO`.
+- `queryClient.ts`: shared React Query keys — `queryKeys.pathway(displayName?, locale)` for the
+  pathway map and `queryKeys.lessonSession(lessonId)` for lesson sessions.
 
 ### Screens & wiring
 
-- **Journey map** (`mobile/src/pages/course/CourseMapPage.tsx`): the original static course
-  journey — `CoursePathHeader` + `LearningPath` (the concentric level nodes and routes) +
-  `LessonActionDock` — remains the default screen after onboarding. Tapping a level circle starts
-  the existing static mission engine exactly as before. When the backend is enabled
-  (`isBackendEnabled()`), a compact **بیک اینڈ کورس کھولیں** entry appears above the map and opens
-  `EngineCoursePage` (`mobile/src/pages/engine/EngineCoursePage.tsx`). That page loads the guest
-  learner + `GET /courses/arabic-foundations/path` and renders `EngineCourseView` — a
-  backend-driven path with header (greeting, XP, level, course objective, completion bar), reload
-  and back-to-map actions, module cards, topic blocks, and lesson rows showing status
-  (locked/available/in progress/completed), estimated minutes, XP, and published version number.
-  Loading and error views provide retry and back actions. Returning from a backend lesson goes
-  back to `EngineCoursePage`; returning from the engine course goes back to the journey map.
+- **Journey map** (`mobile/src/pages/course/CourseMapPage.tsx` + `useJourneyMapViewModel` +
+  `mobile/src/models/journey/journeyMap.ts`): the default screen after onboarding. React Query
+  loads `fetchPathway({ displayName, locale: 'ur' })` under `queryKeys.pathway(displayName, 'ur')`;
+  `buildJourneyMap` maps the `PathwayDTO` into `JourneyMap` (`pathway` metadata, modules as
+  chapters, topics, lesson nodes, and the next-lesson dock). `CoursePathHeader` reads
+  `model.pathway.title` and renders the active module banner; `LearningPath` renders the selected
+  module's topic banners and concentric lesson nodes. The footer dock
+  (`testID="pathway-map-footer"`) starts the next lesson or shows `زبانِ قرآن مکمل` when the
+  pathway is complete. Loading, error (`نقشہ لوڈ نہیں ہو سکا` fallback with retry) and empty
+  (`زبانِ قرآن میں ابھی کوئی ماڈیول شائع نہیں ہوا`) states are handled on the map itself.
+  Tapping a lesson opens `EngineLessonPage`; returning refreshes the pathway.
 - **Lesson player** (`mobile/src/pages/engine/EngineLessonPage.tsx` +
   `useEngineLessonViewModel`): launches/resumes a session, renders the learner screen (progress
   header with Urdu digits, section label, type badge, attempt badge, difficulty, prompt,
@@ -892,10 +905,11 @@ communicationModes, difficulty, estimatedSeconds, conceptIds}, progress{current,
   feedback (correct/incorrect message, explanation, readable correct-answer reveal, adaptive
   recommendation/reason code, mastery updates), hint button (`POST .../hint`) with remaining count
   and hint card, next/retry action (`advance`), and a result screen with title/subtitle, score,
-  XP, concept mastery bars, restart and back-to-course actions.
+  XP, concept mastery bars, restart, and back-to-map action (`نقشے پر واپس`).
 - **Navigation** (`mobile/src/viewmodels/app/useAppViewModel.ts`, `mobile/src/app/AppNavigator.tsx`): new route
-  `engine-lesson` with `activeEngineLesson`; `openEngineLesson(lessonId, title)` from the course
-  view; `returnToCourse` clears engine/mission state and refreshes the path.
+  `engine-lesson` with `activeEngineLesson`; `openEngineLesson(lessonId, title)` from the journey
+  map; `returnToCourse` clears the active lesson and returns to the map (historical action name
+  kept).
 - **Activity renderer** (`mobile/src/components/engine/ActivityRenderer.tsx`): generic, data-driven
   renderers for all 14 types with shared visuals and RTL Arabic styling (`writingDirection: 'rtl'`,
   `textAlign: 'right'`, Noto Naskh/Sans Arabic fonts):
@@ -915,9 +929,11 @@ communicationModes, difficulty, estimatedSeconds, conceptIds}, progress{current,
 ### Mobile tests
 
 `mobile/__tests__/engine.test.ts` covers locale preference, reveal formatting for MCQ/fill-blank/
-matching/ordering/classification/word selection, guest-token caching and auth header, attempt
-envelope, and API error wrapping. `mobile/jest.config.js` runs only the mobile tests (ignoring
-`node_modules`); root `npm test` / `npm run test:mobile` delegates to `@loq/mobile`. Mobile tests
+matching/ordering/classification/word selection, guest-token caching and auth header,
+`fetchPathway`/attempt envelope, and API error wrapping. Other suites cover onboarding, the
+pathway journey map/model (`journeyMap.test.ts`, `courseMapPage.test.tsx`), lesson experience,
+journey chrome, level nodes, and design tokens. `mobile/jest.config.js` ignores `node_modules` and
+test fixtures; root `npm test` / `npm run test:mobile` delegates to `@loq/mobile`. Mobile tests
 import `@loq/contracts` only as erased TypeScript types, so Jest has no runtime dependency on the
 contracts build.
 
@@ -937,8 +953,11 @@ lesson material as backend data — no new Arabic grammar was invented. It creat
   (`letter-01.wav`…`letter-05.wav`, `haraka-01.wav`…`haraka-03.wav`) into the uploads directory and
   registered with metadata.
 - **Achievement definitions**: `first_lesson`, `concept_mastered`, `xp_100`.
-- **Course** `arabic-foundations` ("Foundations of Arabic" / "عربی زبان کی بنیادیں") with module
-  `first-step`, topic `huruf-wa-harakat`, three topic objectives, and three lessons:
+- **Pathway** `language-of-quran` (`زبانِ قرآن` / "Language of Quran", subtitle `قرآن سمجھنے کا
+  سفر` / "A journey to understanding the Quran", objective `قرآن کی زبان سمجھیں` / "Understand the
+  language of the Quran"), stored as the singleton internal `courses` row, with module
+  `first-step` ("پہلا قدم" / "The First Step"), topic `huruf-wa-harakat`, three topic objectives,
+  and three lessons:
   1. `huruf-al-hijja` — **published v1**: 4 sections (توجہ / سمجھ / مشق / امتحان), 12 nodes
      (warm-up MCQ, explanation, explore collection, harakat explanation, classification, extra
      example, matching, practice quiz MCQs, ordering, word selection, listening, assessment gate,
@@ -960,8 +979,9 @@ lesson material as backend data — no new Arabic grammar was invented. It creat
   3. `harakat-draft-practice` — **draft v1**: section practice; nodes `practice-harakat` (one MCQ
      on damma) and `result`. Not yet published; ideal for trying the builder, editing, validation,
      preview simulator, and review/publish workflow.
-- Course review policy, mastery model, and gamification use contract defaults (XP 10/activity,
-  25/lesson, 4-evidence mastery, 1/3/7/14/30-day ladder, AI review required).
+- Pathway review policy, mastery model, and gamification use contract defaults (XP 10/activity,
+  25/lesson, 4-evidence mastery, 1/3/7/14/30-day ladder, AI review required), with default locale
+  `ur` and locales `ur`, `en`, `ar`.
 
 Seed reset truncates learning/content tables (including audit logs, sessions, learners, versions)
 then rebuilds everything; it never leaves partial demo data.
@@ -975,26 +995,30 @@ Commands and expected results:
 ```bash
 npm run build:contracts     # contracts compile to dist
 npm run typecheck:server    # src tsconfig + test tsconfig
-npm run test:server         # Vitest: 24 unit + 20 integration = 44 passing
+npm run test:server         # Vitest: 47 tests (3 files) passing
 npm run typecheck:admin     # next/tsc --noEmit
-npm run build:admin         # production build, 9 routes
-npm run typecheck           # mobile tsc --noEmit
-npm test -- --runInBand     # Jest: 7 suites, 40 tests passing
+npm run build:admin         # production build
+npm run test:mobile         # Jest: 9 suites, 43 tests passing
+npm run typecheck:mobile    # mobile tsc --noEmit
 ```
 
-- **Server unit tests** (`server/test/unit.test.ts`): contracts defaults/schemas, activity payload
-  validation and evaluation (all types), adaptive decisions/reason codes, mastery model, review
-  scheduler, flow condition evaluation and gate scoring, password hashing.
+- **Server unit tests** (`server/test/unit.test.ts`, `server/test/pathway.test.ts`): contracts
+  defaults/schemas, activity payload validation and evaluation (all types), adaptive
+  decisions/reason codes, mastery model, review scheduler, flow condition evaluation and gate
+  scoring, password hashing, and pathway resolution (404 when no pathway row exists).
 - **Server integration tests** (`server/test/integration.test.ts`): run against
   `language_of_quran_test` (Vitest config sets `DATABASE_URL` and `UPLOADS_DIR=uploads-test`);
-  migrate, reset-seed, then exercise auth/RBAC, course structure CRUD, definition validation and
-  immutability, alternatives, full draft → review → publish workflow, AI-draft review note,
-  learner path/session/attempt/hint/retry flow, gate pass/fail remediation routing, mastery/review/
-  XP updates, preview mode isolation, analytics exclusion of previews, and audit logging.
-- **Mobile tests**: existing 32 tests (onboarding, course map, mission engine, design tokens), 7
-  engine tests, and 1 journey-map/backend-entry test. Jest is configured to ignore workspace
-  server/admin/packages tests.
-- **Manual smoke checks** performed against live services: guest auth → course path → session
+  migrate, reset-seed, then exercise auth/RBAC, removal of legacy API endpoints (they now return
+  404), module create/edit/delete and editor-only permissions, pathway/module structure CRUD,
+  definition validation and immutability, alternatives, full draft → review → publish workflow,
+  AI-draft review note, learner pathway/session/attempt/hint/retry flow, gate pass/fail
+  remediation routing, mastery/review/XP updates, preview mode isolation, pathway analytics
+  excluding previews, and audit logging.
+- **Mobile tests**: Jest suites cover onboarding, the backend pathway journey map/model
+  (`journeyMap.test.ts`, `courseMapPage.test.tsx`), lesson experience, journey chrome, level
+  nodes, design tokens, and engine helpers/API client (`engine.test.ts`). `mobile/jest.config.js`
+  ignores `node_modules` and fixtures.
+- **Manual smoke checks** performed against live services: guest auth → pathway path → session
   launch → wrong attempt retry with reason code; admin login and seeded API endpoints; all admin
   screens loaded in a browser with zero console errors; lesson builder node/activity editors;
   preview simulator auto-answer completing the draft lesson with mastery/XP result; lesson
@@ -1016,13 +1040,12 @@ npm test -- --runInBand     # Jest: 7 suites, 40 tests passing
 - **Lesson settings not all consumed yet**: `feedbackPolicy: end_of_node`, lesson-level
   `reviewPolicy` overrides, lesson `settings.xp` overrides, and assessment `maxAttempts` (separate
   from `maxAttemptsPerItem`) are stored and validated in authoring, but the session runtime
-  currently delivers immediate attempt feedback, uses the course review policy and gamification
+  currently delivers immediate attempt feedback, uses the pathway review policy and gamification
   XP, and enforces `maxAttemptsPerItem`. Wiring these into the runtime and the mobile player is a
   follow-up.
-- **Legacy static engine**: the original Huruf al-Hijja journey map and mission engine remain in
-  `mobile/src/data` and are the default mobile course experience (and the basis of the existing Jest
-  tests). New content is authored in the Admin Studio and opened from the **بیک اینڈ کورس کھولیں**
-  entry above the journey map, which leads to `EngineCoursePage` → `EngineLessonPage`.
+- **Backend-only pathway map**: the journey map loads the Language of Quran pathway from
+  `GET /api/v1/pathway/path`; there is no offline static lesson data. If the API is unreachable
+  the map shows an error with retry, and offline caching is not implemented.
 - **Guest-only learner auth on mobile**: learner identity is a cached guest token; account login,
   cross-device progress, and push review reminders are future work (server tokens already support
   a learner `sub`).
