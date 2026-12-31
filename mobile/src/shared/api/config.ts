@@ -4,8 +4,6 @@ declare const process:
   | { env?: Record<string, string | undefined> }
   | undefined;
 
-const DEFAULT_COURSE_SLUG = 'arabic-foundations';
-
 function resolveBaseUrl(): string {
   const override = (globalThis as { __LOQ_API_URL__?: string }).__LOQ_API_URL__;
   if (typeof override === 'string' && override.length > 0) {
@@ -16,7 +14,6 @@ function resolveBaseUrl(): string {
 }
 
 export const API_BASE_URL = resolveBaseUrl();
-export const DEFAULT_ENGINE_COURSE_SLUG = DEFAULT_COURSE_SLUG;
 
 /**
  * The legacy static mission engine is kept as an offline/demo fallback.

@@ -1,8 +1,8 @@
 import { QueryClient } from '@tanstack/react-query';
 
 export const queryKeys = {
-  coursePath: (slug: string, displayName?: string, locale = 'ur') =>
-    ['course-path', slug, displayName ?? null, locale] as const,
+  pathway: (displayName?: string, locale = 'ur') =>
+    ['pathway', displayName ?? null, locale] as const,
   lessonSession: (lessonId: string) => ['lesson-session', lessonId] as const,
 };
 

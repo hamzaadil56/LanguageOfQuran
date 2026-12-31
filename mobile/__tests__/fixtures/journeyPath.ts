@@ -1,8 +1,8 @@
-import type { CoursePathDTO } from '@loq/contracts';
+import type { PathwayDTO } from '@loq/contracts';
 
 const t = (ur: string) => ({ ur });
 
-export const JOURNEY_PATH_FIXTURE: CoursePathDTO = {
+export const JOURNEY_PATH_FIXTURE: PathwayDTO = {
   learner: {
     id: 'learner-1',
     displayName: 'علی',
@@ -10,7 +10,7 @@ export const JOURNEY_PATH_FIXTURE: CoursePathDTO = {
     xp: 120,
     level: 2,
   },
-  course: {
+  pathway: {
     id: 'course-1',
     title: t('زبانِ قرآن'),
     subtitle: t('قرآن سمجھنے کا سفر'),

@@ -35,7 +35,7 @@ export function CoursePathHeader({ model }: CoursePathHeaderProps) {
             <Text style={styles.avatarGlyph}>ق</Text>
           </View>
           <View style={styles.identityCopy}>
-            <Text style={styles.brandName}>{model.course.title}</Text>
+            <Text style={styles.brandName}>{model.pathway.title}</Text>
             <Text numberOfLines={1} style={styles.greeting}>
               {model.learner.greeting}
             </Text>

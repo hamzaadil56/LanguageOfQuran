@@ -51,7 +51,7 @@ export function CourseMapPage({ profile, onOpenLesson }: CourseMapPageProps) {
         <StatusBar barStyle={theme.isDark ? 'light-content' : 'dark-content'} />
         <Text style={styles.errorEmoji}>⚠️</Text>
         <Text style={styles.centeredText}>
-          {error ?? 'کورس لوڈ نہیں ہو سکا'}
+          {error ?? 'نقشہ لوڈ نہیں ہو سکا'}
         </Text>
         <Pressable
           testID="journey-map-retry"
@@ -78,7 +78,7 @@ export function CourseMapPage({ profile, onOpenLesson }: CourseMapPageProps) {
       {model.chapters.length === 0 || model.totalLessons === 0 ? (
         <View style={styles.empty} testID="journey-map-empty">
           <Text style={styles.emptyText}>
-            کورس میں ابھی کوئی ماڈیول شائع نہیں ہوا
+            زبانِ قرآن میں ابھی کوئی ماڈیول شائع نہیں ہوا
           </Text>
         </View>
       ) : (
@@ -91,7 +91,7 @@ export function CourseMapPage({ profile, onOpenLesson }: CourseMapPageProps) {
           <LearningPath topics={model.topics} onOpenLesson={onOpenLesson} />
         </ScrollView>
       )}
-      <ScreenFooter testID="course-map-footer" style={styles.footer}>
+      <ScreenFooter testID="pathway-map-footer" style={styles.footer}>
         <PrimaryButton
           testID="start-next-lesson-button"
           label={dock.buttonLabel}

@@ -2,7 +2,7 @@ import { describeEngineError, EngineApiError } from '../src/shared/api/client';
 import {
   clearEngineLearnerToken,
   ensureEngineLearnerToken,
-  fetchCoursePath,
+  fetchPathway,
   submitLessonAttempt,
 } from '../src/shared/api/engineApi';
 import { describeReveal } from '../src/models/engine/reveal';
@@ -119,7 +119,7 @@ describe('engine API client', () => {
         text: async () =>
           JSON.stringify({
             learner: { id: 'l1', displayName: 'علی', locale: 'ur', xp: 0, level: 1 },
-            course: { id: 'c1', title: { ur: 'کورس' }, subtitle: { ur: '' }, objective: { ur: '' } },
+            pathway: { id: 'p1', title: { ur: 'زبانِ قرآن' }, subtitle: { ur: '' }, objective: { ur: '' } },
             modules: [],
             activeModuleId: null,
             nextLessonId: null,
@@ -134,10 +134,10 @@ describe('engine API client', () => {
     expect(first).toBe('learner-token');
     expect(second).toBe('learner-token');
 
-    const path = await fetchCoursePath('arabic-foundations');
-    expect(path.course.id).toBe('c1');
+    const path = await fetchPathway();
+    expect(path.pathway.id).toBe('p1');
     expect(calls).toHaveLength(2);
-    expect(calls[1].url).toContain('/api/v1/courses/arabic-foundations/path');
+    expect(calls[1].url).toContain('/api/v1/pathway/path');
     expect(calls[1].init.headers.Authorization).toBe('Bearer learner-token');
   });
 
@@ -205,7 +205,7 @@ describe('engine API client', () => {
       } as any;
     }) as any;
 
-    await expect(fetchCoursePath('arabic-foundations')).rejects.toMatchObject({
+    await expect(fetchPathway()).rejects.toMatchObject({
       name: 'EngineApiError',
       status: 422,
       code: 'LESSON_NOT_PUBLISHED',

@@ -7,19 +7,19 @@ import {
 } from '@tanstack/react-query';
 import { CourseMapPage } from '../src/pages/course/CourseMapPage';
 import { ThemeProvider } from '../src/shared/theme/ThemeProvider';
-import { fetchCoursePath } from '../src/shared/api/engineApi';
+import { fetchPathway } from '../src/shared/api/engineApi';
 import { JOURNEY_PATH_FIXTURE } from './fixtures/journeyPath';
 
 jest.mock('../src/shared/api/engineApi', () => ({
-  fetchCoursePath: jest.fn(),
+  fetchPathway: jest.fn(),
 }));
 jest.mock('react-native-safe-area-context', () => ({
   SafeAreaProvider: ({ children }: { children: React.ReactNode }) => children,
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 
-const mockFetchCoursePath = fetchCoursePath as jest.MockedFunction<
-  typeof fetchCoursePath
+const mockFetchPathway = fetchPathway as jest.MockedFunction<
+  typeof fetchPathway
 >;
 
 beforeAll(() => {
@@ -101,8 +101,8 @@ function disabledState(tree: Renderer, testID: string): boolean {
   return target.props.accessibilityState.disabled;
 }
 
-test('loads the backend course into header, active module, station board, circles and bottom footer', async () => {
-  mockFetchCoursePath.mockResolvedValue(JOURNEY_PATH_FIXTURE);
+test('loads the backend pathway into header, active module, station board, circles and bottom footer', async () => {
+  mockFetchPathway.mockResolvedValue(JOURNEY_PATH_FIXTURE);
   const { tree, onOpenLesson } = await renderPage();
   await flush();
 
@@ -110,6 +110,10 @@ test('loads the backend course into header, active module, station board, circle
   expect(
     tree.root.findAllByProps({ children: 'زبانِ قرآن' }).length,
   ).toBeGreaterThan(0);
+  expect(
+    tree.root.findAll(node => node.children.includes('\u06a9\u0648\u0631\u0633'))
+      .length,
+  ).toBe(0);
   expect(tree.root.findByProps({ testID: 'module-banner' })).toBeTruthy();
   expect(tree.root.findByProps({ testID: 'topic-banner-t1' })).toBeTruthy();
   expect(tree.root.findByProps({ testID: 'journey-step-l2' })).toBeTruthy();
@@ -127,7 +131,7 @@ test('loads the backend course into header, active module, station board, circle
   expect(
     scroll.findAllByProps({ testID: 'start-next-lesson-button' }),
   ).toHaveLength(0);
-  const footer = tree.root.findByProps({ testID: 'course-map-footer' });
+  const footer = tree.root.findByProps({ testID: 'pathway-map-footer' });
   expect(
     footer.findAllByProps({ testID: 'start-next-lesson-button' }).length,
   ).toBeGreaterThan(0);
@@ -141,7 +145,7 @@ test('loads the backend course into header, active module, station board, circle
 });
 
 test('shows an error and retries', async () => {
-  mockFetchCoursePath
+  mockFetchPathway
     .mockRejectedValueOnce(new Error('offline'))
     .mockResolvedValueOnce(JOURNEY_PATH_FIXTURE);
   const { tree } = await renderPage();
@@ -156,11 +160,11 @@ test('shows an error and retries', async () => {
   await flush();
 
   expect(tree.root.findByProps({ testID: 'journey-map-screen' })).toBeTruthy();
-  expect(mockFetchCoursePath).toHaveBeenCalledTimes(2);
+  expect(mockFetchPathway).toHaveBeenCalledTimes(2);
 });
 
-test('renders an empty course with a disabled footer start button', async () => {
-  mockFetchCoursePath.mockResolvedValue({
+test('renders an empty pathway with a disabled footer start button', async () => {
+  mockFetchPathway.mockResolvedValue({
     ...JOURNEY_PATH_FIXTURE,
     modules: [],
     activeModuleId: null,
@@ -174,14 +178,14 @@ test('renders an empty course with a disabled footer start button', async () => 
   expect(tree.root.findByProps({ testID: 'journey-map-empty' })).toBeTruthy();
   expect(
     tree.root.findAllByProps({
-      children: 'کورس میں ابھی کوئی ماڈیول شائع نہیں ہوا',
+      children: 'زبانِ قرآن میں ابھی کوئی ماڈیول شائع نہیں ہوا',
     }).length,
   ).toBeGreaterThan(0);
   expect(disabledState(tree, 'start-next-lesson-button')).toBe(true);
 });
 
-test('renders an empty course when modules exist but no lessons are published', async () => {
-  mockFetchCoursePath.mockResolvedValue({
+test('renders an empty pathway when modules exist but no lessons are published', async () => {
+  mockFetchPathway.mockResolvedValue({
     ...JOURNEY_PATH_FIXTURE,
     modules: JOURNEY_PATH_FIXTURE.modules.map(module => ({
       ...module,
@@ -202,8 +206,8 @@ test('renders an empty course when modules exist but no lessons are published', 
   expect(disabledState(tree, 'start-next-lesson-button')).toBe(true);
 });
 
-test('shows course complete when there is no next lesson', async () => {
-  mockFetchCoursePath.mockResolvedValue({
+test('shows pathway complete when there is no next lesson', async () => {
+  mockFetchPathway.mockResolvedValue({
     ...JOURNEY_PATH_FIXTURE,
     nextLessonId: null,
   });

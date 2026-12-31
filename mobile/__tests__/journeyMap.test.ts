@@ -1,9 +1,9 @@
 import { buildJourneyMap } from '../src/models/journey/journeyMap';
 import { JOURNEY_PATH_FIXTURE } from './fixtures/journeyPath';
 
-test('builds the course, chapters and topic banners from the backend path', () => {
+test('builds the pathway, chapters and topic banners from the backend path', () => {
   const map = buildJourneyMap(JOURNEY_PATH_FIXTURE, { learnerName: 'سارا' });
-  expect(map.course.title).toBe('زبانِ قرآن');
+  expect(map.pathway.title).toBe('زبانِ قرآن');
   expect(map.learner.greeting).toBe('السلام علیکم، سارا');
   expect(map.learner.xpLabel).toBe('۱۲۰ XP');
   expect(map.learner.levelLabel).toBe('سطح ۲');
@@ -45,7 +45,7 @@ test('selected module must be unlocked; completed modules can be viewed', () => 
   expect(locked.topics[0].id).toBe('t1');
 });
 
-test('handles empty and completed courses without a next lesson', () => {
+test('handles empty and completed pathways without a next lesson', () => {
   const empty = buildJourneyMap({
     ...JOURNEY_PATH_FIXTURE, modules: [], activeModuleId: null,
     nextLessonId: null, completedLessons: 0, totalLessons: 0,
@@ -58,6 +58,6 @@ test('handles empty and completed courses without a next lesson', () => {
 
   const done = buildJourneyMap({ ...JOURNEY_PATH_FIXTURE, nextLessonId: null });
   expect(done.nextLesson).toBeNull();
-  expect(done.dock).toMatchObject({ canStart: false, title: 'کورس مکمل', stepTitle: 'تمام اسباق مکمل' });
+  expect(done.dock).toMatchObject({ canStart: false, title: 'زبانِ قرآن مکمل', stepTitle: 'تمام اسباق مکمل' });
   expect(done.dock.lessonId).toBeNull();
 });

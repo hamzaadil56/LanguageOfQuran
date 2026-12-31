@@ -32,7 +32,7 @@ jest.mock('react-native-safe-area-context', () => ({
 
 import App from '../App';
 import {
-  fetchCoursePath,
+  fetchPathway,
   launchLessonSession,
   submitLessonAttempt,
   requestLessonHint,
@@ -43,7 +43,7 @@ import { useOnboardingStore } from '../src/stores/onboardingStore';
 import { JOURNEY_PATH_FIXTURE } from './fixtures/journeyPath';
 
 jest.mock('../src/shared/api/engineApi', () => ({
-  fetchCoursePath: jest.fn(),
+  fetchPathway: jest.fn(),
   launchLessonSession: jest.fn(),
   fetchLessonSession: jest.fn(),
   submitLessonAttempt: jest.fn(),
@@ -53,8 +53,8 @@ void submitLessonAttempt;
 void requestLessonHint;
 void fetchLessonSession;
 
-const mockFetchCoursePath = fetchCoursePath as jest.MockedFunction<
-  typeof fetchCoursePath
+const mockFetchPathway = fetchPathway as jest.MockedFunction<
+  typeof fetchPathway
 >;
 const mockLaunchLessonSession = launchLessonSession as jest.MockedFunction<
   typeof launchLessonSession
@@ -171,7 +171,7 @@ test('advances from splash to language selection with English blocked', async ()
 test('completes onboarding and lands on the dynamic journey map', async () => {
   jest.useFakeTimers();
   try {
-    mockFetchCoursePath.mockResolvedValue(JOURNEY_PATH_FIXTURE);
+    mockFetchPathway.mockResolvedValue(JOURNEY_PATH_FIXTURE);
     const tree = await renderApp();
 
     completeOnboarding(tree);
@@ -212,7 +212,7 @@ test('completes onboarding and lands on the dynamic journey map', async () => {
 test('opening a lesson and returning refreshes the path', async () => {
   jest.useFakeTimers();
   try {
-    mockFetchCoursePath.mockResolvedValue(JOURNEY_PATH_FIXTURE);
+    mockFetchPathway.mockResolvedValue(JOURNEY_PATH_FIXTURE);
     mockLaunchLessonSession.mockReturnValue(new Promise(() => {}));
     const tree = await renderApp();
 
@@ -234,7 +234,7 @@ test('opening a lesson and returning refreshes the path', async () => {
     expect(
       tree.root.findByProps({ testID: 'journey-map-screen' }),
     ).toBeTruthy();
-    expect(mockFetchCoursePath).toHaveBeenCalledTimes(2);
+    expect(mockFetchPathway).toHaveBeenCalledTimes(2);
   } finally {
     jest.useRealTimers();
   }
