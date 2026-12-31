@@ -87,6 +87,24 @@ test('topic signboard renders a 3D banner with extruded depth, beveled face, and
   expect(depthStyle.backgroundColor).toBe(lightColors.canvasShadow);
   expect(depthStyle.transform).toEqual([{ translateX: 4 }, { translateY: 6 }]);
 
+  const backgroundStyle = styleOf(
+    view,
+    'topic-banner-t1-banner-background',
+  );
+  expect(backgroundStyle.position).toBe('absolute');
+  expect(backgroundStyle.top).toBe(0);
+  expect(backgroundStyle.left).toBe(0);
+  expect(backgroundStyle.right).toBe(0);
+  expect(backgroundStyle.bottom).toBe(0);
+  expect(backgroundStyle.padding).toBeUndefined();
+  expect(backgroundStyle.paddingHorizontal).toBeUndefined();
+  expect(
+    byTestID(view, 'topic-banner-t1-banner-background').findAllByProps({
+      width: '100%',
+      height: '100%',
+    }).length,
+  ).toBeGreaterThan(0);
+
   const highlightStyle = styleOf(view, 'topic-banner-t1-banner-highlight');
   expect(highlightStyle.backgroundColor).toBe(lightColors.onPrimary);
   const shadeStyle = styleOf(view, 'topic-banner-t1-banner-shade');

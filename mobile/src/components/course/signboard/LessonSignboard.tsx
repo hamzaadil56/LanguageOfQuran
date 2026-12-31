@@ -108,22 +108,28 @@ export function LessonSignboard({
           style={styles.bannerDepth}
         />
         <View testID={`${testIDPrefix}-banner`} style={styles.banner}>
-          <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
-            <Defs>
-              <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={colors.canvasSurface} />
-                <Stop offset="0.5" stopColor={colors.canvasAlt} />
-                <Stop offset="1" stopColor={colors.canvasSurfaceStrong} />
-              </LinearGradient>
-            </Defs>
-            <Rect
-              x="0"
-              y="0"
-              width="100%"
-              height="100%"
-              fill={`url(#${gradientId})`}
-            />
-          </Svg>
+          <View
+            testID={`${testIDPrefix}-banner-background`}
+            pointerEvents="none"
+            style={StyleSheet.absoluteFill}
+          >
+            <Svg width="100%" height="100%">
+              <Defs>
+                <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0" stopColor={colors.canvasSurface} />
+                  <Stop offset="0.5" stopColor={colors.canvasAlt} />
+                  <Stop offset="1" stopColor={colors.canvasSurfaceStrong} />
+                </LinearGradient>
+              </Defs>
+              <Rect
+                x="0"
+                y="0"
+                width="100%"
+                height="100%"
+                fill={`url(#${gradientId})`}
+              />
+            </Svg>
+          </View>
           <View
             testID={`${testIDPrefix}-banner-highlight`}
             pointerEvents="none"
